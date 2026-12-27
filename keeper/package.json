@@ -1,0 +1,19 @@
+{
+  "name": "covenant-keeper",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "The router bot for Covenant. Proposes moves; the contract decides.",
+  "scripts": {
+    "survey": "tsx src/survey.ts",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@stellar/stellar-sdk": "^14.0.0"
+  },
+  "devDependencies": {
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2",
+    "vitest": "^2.1.8"
+  }
+}

@@ -97,20 +97,22 @@ pub fn underlying_to_b_tokens(underlying: i128, b_rate: i128) -> i128 {
 mod test {
     use super::*;
 
-    /// The live TestnetV2 USDC reserve, read at ledger 66,208,478.
+    /// The live Blend TestnetV2 USDC reserve, read over Soroban RPC on Stellar
+    /// **testnet** at ledger 6,463,232. keeper/src/rate.test.ts pins the
+    /// TypeScript side to this same vector, so the two cannot drift apart.
     fn live() -> (i128, i128, i128, i128, Curve) {
         (
             2_839_016_418_802, // b_supply
-            1_085_290_870_587, // b_rate
+            1_085_344_120_552, // b_rate
             2_636_374_203_080, // d_supply
-            1_107_622_879_347, // d_rate
+            1_107_686_593_757, // d_rate
             Curve {
                 r_base: 5_000,
                 r_one: 300_000,
                 r_two: 1_000_000,
                 r_three: 10_000_000,
                 util_target: 7_000_000,
-                ir_mod: 27_380_384,
+                ir_mod: 27_405_726,
             },
         )
     }
@@ -126,8 +128,8 @@ mod test {
     #[test]
     fn supplied_and_borrowed_convert_to_the_expected_underlying() {
         let (bs, br, ds, dr, _) = live();
-        assert_eq!(b_tokens_to_underlying(bs, br) / SCALAR_7, 308_115);
-        assert_eq!(b_tokens_to_underlying(ds, dr) / SCALAR_7, 292_010);
+        assert_eq!(b_tokens_to_underlying(bs, br) / SCALAR_7, 308_130);
+        assert_eq!(b_tokens_to_underlying(ds, dr) / SCALAR_7, 292_027);
     }
 
     #[test]
@@ -147,6 +149,15 @@ mod test {
         let below = borrow_rate(&c, 9_400_000);
         let above = borrow_rate(&c, 9_900_000);
         assert!(above > below * 2, "past 95% the rate must bite: {} -> {}", below, above);
+    }
+
+    /// The figure the README cites, recomputed from the reserve's own state.
+    #[test]
+    fn supply_apy_is_the_figure_we_publish() {
+        let (bs, br, ds, dr, c) = live();
+        let u = utilisation(bs, br, ds, dr);
+        assert_eq!(to_bps(supply_rate(&c, u, 1_000_000)), 3029);
+        assert_eq!(to_bps(u), 9477);
     }
 
     #[test]
