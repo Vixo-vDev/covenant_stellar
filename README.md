@@ -30,6 +30,53 @@ Dec 14–29 2026. Stellar testnet, unaudited, no real money.
 The vault's covenant: a three-venue allowlist, a 40% cap, a 90% exit ceiling, 150 bps of
 minimum gain, and 12 ledgers between moves.
 
+### Against the real Blend pool
+
+The venues above are instruments with a dial on them. This one is not: the adapter
+[`CDA75EEW…2FB2`](https://stellar.expert/explorer/testnet/contract/CDA75EEWKZP7DDXP7A7BYO7OYXRQTMCXGT2BUWZPEOTFE7NNOUOV2FB2)
+points at Blend's live `TestnetV2` pool, and every number below is one it read from that
+pool on-chain.
+
+Blend's four reserves, read at ledger 6,463,232 — all of them above 92% utilisation, and
+two of them **past the pool's own 95% ceiling**:
+
+| Reserve | Utilisation | Supply APY |
+|---|---|---|
+| XLM | 92.42% | 182.20% |
+| USDC | 94.77% | 30.30% |
+| wETH | **99.16%** | 1427.44% |
+| wBTC | **98.41%** | 1129.42% |
+
+A reserve paying 1427% that you cannot exit is the exact thing the covenant's exit rule
+is for, and it is live right now.
+
+So: one vault, pointed at real Blend, and the only thing that changes is the owner's rule.
+
+| Step | Result |
+|---|---|
+| Router tries to supply 200 XLM, exit ceiling at 90% | **refused** — `Error(Contract, #8) VenueTooUtilised`, because the pool is at 92.42% |
+| Owner raises their own ceiling to 95% | [`636f30b0…7fdd`](https://stellar.expert/explorer/testnet/tx/636f30b074bcda19e19c9496e013096a15c5589038b6820eab5c4e179be77fdd) |
+| The identical call, run again | [`cfe078ee…1ac4`](https://stellar.expert/explorer/testnet/tx/cfe078ee17008e981b1909f561ddcad55271c2c104e385677337cb4934b91ac4) — 200 XLM into Blend, 561,233,614 bTokens |
+| Owner withdraws everything, unwinding Blend to do it | [`016e9f71…fd31`](https://stellar.expert/explorer/testnet/tx/016e9f71d7a7945e6680e85431bf5554c6bd21fe7e2f36237e32b3c8b84dfd31) |
+
+Nothing about the pool changed between the refusal and the deposit. The owner moved the
+line, and the contract followed the line.
+
+Two details worth noticing, because they show this is a real pool and not a stub. The
+adapter reported the position back as 2,000,001,155 stroops against the 2,000,000,000
+supplied: interest, accrued in the minutes in between. And after a withdrawal of exactly
+500 XLM, 1,731 stroops remained — yield earned between the contract reading the balance
+and spending it. The owner asked for a number and got that number; the remainder is still
+theirs and still withdrawable.
+
+The adapter's own reads, straight from the chain: `apy_bps` returned 18220 and `util_bps`
+returned 9242 — the same figures `keeper/src/rate.ts` computes off-chain, from two
+implementations that never see each other's work.
+
+Vault used above:
+[`CB7GZE2X…ZBJ3`](https://stellar.expert/explorer/testnet/contract/CB7GZE2XTA6BG6RQHRTX4O7V43RI32G2ECWCHIINRZFCU6Y4HBBTZBJ3) ·
+Blend pool: `CCEBVDYM32YNYCVNRXQKDFFPISJJCV557CDZEIRBEE4NCV4KHPQ44HGF`
+
 A full run, every step a real transaction:
 
 | Step | Transaction |
@@ -200,15 +247,10 @@ policy engine and its live read of the pool, three contracts deployed to testnet
 legitimate run with transaction hashes, ten attacks refused by the deployed contract, and
 43 passing tests across Rust and TypeScript.
 
-**Not done.** The adapter has never run against the real Blend pool. Its reads of Blend's
-interface are modelled from Blend's documentation and from the live contract's own
-responses, and its arithmetic is tested against figures taken from the chain, but the
-write path is unproven: the venues in the deployment above are `mock_venue`, a test
-instrument with a dial on it, not a yield source. It pays nothing. Where a number in this
-README came from the real Blend reserve it says so and names the ledger.
-
-The keeper reads and decides but does not yet sign; the moves above were made from the
-command line. There is no web app.
+**Not done.** The keeper reads the chain and decides, but does not yet sign: the moves
+above were made from the command line. There is no web app. Nothing is audited, the
+`mock_venue` contracts pay no yield and exist only to drive the rules to their edges, and
+only XLM has been supplied to Blend — the other three reserves were read, not used.
 
 **Next.** The keeper's signing half, the adapter against the real pool, and a page where
 the rules are controls instead of code.
