@@ -238,6 +238,25 @@ The keeper also refuses, on its own side, to propose anything the contract would
 not as a security measure, since the contract is what actually stops it, but so a doomed
 move never costs a fee.
 
+It signs, too. Give it the router's key and a vault and it reads, decides and acts:
+
+```
+$ KEEPER_SECRET=S… VAULT=C… npm run keep
+
+ledger 6463986 · vault CDYRQE…47UM · 300 XLM
+  idle 200
+  CCU4B7…64IC      5.00% apy   50.00% util  holding 100
+  CAFNX4…7EYU      9.00% apy   50.00% util  holding 0
+  CB74B7…XWFW     40.00% apy   95.00% util  holding 0  (above your exit ceiling)
+  → invest: 1200000000 idle into 900 bps, 1200000000 of room under the cap
+  ✓ https://stellar.expert/explorer/testnet/tx/9cef0652…f8d1
+```
+
+That transaction is real. The key it holds is the router's, never the owner's: it cannot
+withdraw, cannot change the rules and cannot reach a venue the owner did not approve — and
+not because this program is careful, but because the contract refuses it. `--dry-run`
+decides without sending; `--watch` keeps going.
+
 ## Where it actually stands
 
 Honest, because the hackathon scores what it can confirm and nothing else.
@@ -247,13 +266,11 @@ policy engine and its live read of the pool, three contracts deployed to testnet
 legitimate run with transaction hashes, ten attacks refused by the deployed contract, and
 43 passing tests across Rust and TypeScript.
 
-**Not done.** The keeper reads the chain and decides, but does not yet sign: the moves
-above were made from the command line. There is no web app. Nothing is audited, the
-`mock_venue` contracts pay no yield and exist only to drive the rules to their edges, and
-only XLM has been supplied to Blend — the other three reserves were read, not used.
+**Not done.** There is no web app yet. Nothing is audited. The `mock_venue` contracts pay
+no yield and exist only to drive the rules to their edges. Only XLM has been supplied to
+Blend; the other three reserves were read, not used.
 
-**Next.** The keeper's signing half, the adapter against the real pool, and a page where
-the rules are controls instead of code.
+**Next.** A page where the rules are controls instead of code.
 
 ## Licence
 
