@@ -7,3 +7,4 @@ dist/
 *.wasm
 .DS_Store
 test_snapshots/
+deploy.env

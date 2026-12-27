@@ -17,6 +17,41 @@ promise. A revert.
 Built for [Stellar Hacks: Full Orbit](https://dorahacks.io/hackathon/stellar-hacks-full-orbit),
 Dec 14–29 2026. Stellar testnet, unaudited, no real money.
 
+## Live on testnet
+
+| | |
+|---|---|
+| Vault | [`CDYRQE2LORK3KJMXDHD6WDTMUMRLDVPJ2QV6P36WRMII4LNIGK5747UM`](https://stellar.expert/explorer/testnet/contract/CDYRQE2LORK3KJMXDHD6WDTMUMRLDVPJ2QV6P36WRMII4LNIGK5747UM) |
+| Venue, 500 bps | `CCU4B7ZLIB3HVECR465SSY6Z7Q5GJ5KLUOZRQWWXYZD43VB6QRQD64IC` |
+| Venue, 900 bps | `CAFNX4VBZ6QIAJ7US3NVFP475TEEOEZ7AJG2DAFF7FMRKBNVWEWG7EYU` |
+| Venue, 4000 bps at 95% utilisation | `CB74B74NQZASG3B6BNBRJ6UXKCTBSW5ZVORRTABLOQGAZKBL26WEXWFW` |
+| Venue, 5000 bps, off the allowlist | `CDXCH47RH27MJMV5GO3W7K7Z5QJQ7DJCJ56WJXIW7OHQTT6SVEWG2KRV` |
+
+The vault's covenant: a three-venue allowlist, a 40% cap, a 90% exit ceiling, 150 bps of
+minimum gain, and 12 ledgers between moves.
+
+A full run, every step a real transaction:
+
+| Step | Transaction |
+|---|---|
+| Router invests 400 XLM — exactly the 40% allowed | [`9b88da9d…ff99`](https://stellar.expert/explorer/testnet/tx/9b88da9da0e891bd753e93057ca0edf1fd7aab63b6eba4e640d4fa5b1d37ff99) |
+| Router moves it to the venue paying 400 bps more | [`5cb0d24e…7dad`](https://stellar.expert/explorer/testnet/tx/5cb0d24eed2683749e3941d134e0b59353eb36531db879e4ad32eed1abc57dad) |
+| Owner revokes the router | [`4aa30089…ea67`](https://stellar.expert/explorer/testnet/tx/4aa3008914d317683f999f08cb023e41ca2752316cc64ec4c93512fbc4c6ea67) |
+| Owner withdraws all 1,000 XLM, unwinding the venue to do it | [`173e4969…8c71`](https://stellar.expert/explorer/testnet/tx/173e49695bf3ab8ea3ec16d369d551272721a8212a236c14a9ba6b9108a58c71) |
+
+Straight after the revocation, the router tried to invest anyway and got
+`Error(Contract, #3) NoDelegation`.
+
+Reproduce all of it:
+
+```bash
+stellar contract build
+./scripts/deploy-testnet.sh     # fresh keys, fresh contracts, funded and delegated
+source deploy.env
+./scripts/attack.sh             # every attack, against your own deployment
+./scripts/demo.sh               # the legitimate flow, with hashes
+```
+
 ---
 
 ## What it refuses
@@ -87,12 +122,37 @@ A vault holding 100 USDC, with the default covenant
 
 ## The proof
 
-Fourteen attacks, each a test, each named for what it tries, each required to fail:
+Ten attacks, fired at the deployed contract on testnet. Not simulated locally — these are
+calls to `CDYRQE2L…47UM`, and this is what the chain said:
 
 ```
-attack_router_exceeds_concentration_cap         one stroop over a 40% cap
+$ ./scripts/attack.sh
+
+  ✓ one stroop over the 40% cap                  #6  ConcentrationExceeded
+  ✓ a venue the owner never approved             #5  VenueNotAllowed
+  ✓ a venue at 95% it could not exit             #8  VenueTooUtilised
+  ✓ a zero amount                                #10 AmountNotPositive
+  ✓ a negative amount                            #10 AmountNotPositive
+  ✓ more than the vault holds                    #11 InsufficientIdle
+  ✓ divesting more than the position             #12 InsufficientPosition
+  ✓ rebalancing a venue into itself              #13 SameVenue
+  ✓ the router withdrawing to itself             refused: needs the owner
+  ✓ the router loosening the rules               refused: needs the owner
+
+  10 refused, 0 unexpected
+```
+
+**You will not find transaction hashes for those.** Soroban simulates before it submits,
+so a call the contract would reject never reaches the ledger. The attack costs the
+attacker a round trip and the owner nothing — which is the outcome you want, and also the
+reason the only honest evidence here is a command you can run yourself.
+
+The same rules are tested in Rust, where each attack is a named test that must fail:
+
+```
+attack_router_exceeds_concentration_cap         one stroop over the 40% cap
 attack_router_uses_unapproved_venue             a venue advertising 50% yield, off the list
-attack_router_enters_a_venue_it_could_not_exit  95% utilisation against a 90% ceiling
+attack_router_enters_a_venue_it_could_not_exit  utilisation above the ceiling
 attack_router_churns_for_a_trivial_gain         1 point of gain against a 1.5 minimum
 attack_router_moves_twice_inside_the_cooldown   two moves, same ledger
 attack_router_tries_to_withdraw_to_itself       the one thing only the owner may do
@@ -106,7 +166,7 @@ attack_rebalance_into_the_same_venue
 attack_zero_and_negative_amounts
 ```
 
-And two tests for the promises: the owner withdraws in full while a live router holds a
+And two for the promises: the owner withdraws in full while a live router holds a
 permission and the funds sit in a venue, and revocation takes effect at once.
 
 ```bash
@@ -135,20 +195,23 @@ move never costs a fee.
 
 Honest, because the hackathon scores what it can confirm and nothing else.
 
-**Done.** The vault contract with its six rules and two guarantees, the Blend adapter, the
-keeper's policy engine and its live read of the pool, and 43 passing tests across Rust and
-TypeScript.
+**Done.** The vault with its six rules and two guarantees, the Blend adapter, the keeper's
+policy engine and its live read of the pool, three contracts deployed to testnet, a full
+legitimate run with transaction hashes, ten attacks refused by the deployed contract, and
+43 passing tests across Rust and TypeScript.
 
-**Not done.** The deployable `.wasm` — the `wasm32v1-none` Rust target could not be
-installed in the build environment, so no binary has been produced. Nothing has been
-deployed, and you will find no contract ID or transaction hash anywhere in this README,
-because there isn't one yet. The adapter has therefore never run against the real pool:
-its reads of Blend's interface are modelled from Blend's documentation and from the live
-contract's own responses, and its arithmetic is tested against figures taken from the
-chain, but the write path is unproven until it is deployed.
+**Not done.** The adapter has never run against the real Blend pool. Its reads of Blend's
+interface are modelled from Blend's documentation and from the live contract's own
+responses, and its arithmetic is tested against figures taken from the chain, but the
+write path is unproven: the venues in the deployment above are `mock_venue`, a test
+instrument with a dial on it, not a yield source. It pays nothing. Where a number in this
+README came from the real Blend reserve it says so and names the ledger.
 
-**Next.** Deployment to testnet, then the keeper's signing half, then a page where the
-rules are controls instead of code.
+The keeper reads and decides but does not yet sign; the moves above were made from the
+command line. There is no web app.
+
+**Next.** The keeper's signing half, the adapter against the real pool, and a page where
+the rules are controls instead of code.
 
 ## Licence
 

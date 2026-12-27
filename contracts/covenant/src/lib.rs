@@ -196,7 +196,6 @@ impl Covenant {
         }
         let rules = Self::rules(env.clone());
         Self::check_allowed(&rules, &venue)?;
-        Self::check_cooldown(&env, &rules)?;
 
         let me = env.current_contract_address();
         if Self::token_client(&env).balance(&me) < amount {
@@ -206,6 +205,10 @@ impl Covenant {
         let v = VenueClient::new(&env, &venue);
         Self::check_exitable(&env, &rules, &v)?;
         Self::check_concentration(&env, &rules, &v, amount)?;
+
+        // Last, because a caller is better served by hearing what is wrong with
+        // the move than by hearing that it is early.
+        Self::check_cooldown(&env, &rules)?;
 
         Self::authorise_pull(&env, &venue, amount);
         v.deposit(&me, &amount);
@@ -241,7 +244,6 @@ impl Covenant {
         }
         let rules = Self::rules(env.clone());
         Self::check_allowed(&rules, &to)?;
-        Self::check_cooldown(&env, &rules)?;
 
         let me = env.current_contract_address();
         let src = VenueClient::new(&env, &from);
@@ -259,6 +261,7 @@ impl Covenant {
 
         Self::check_exitable(&env, &rules, &dst)?;
         Self::check_concentration(&env, &rules, &dst, amount)?;
+        Self::check_cooldown(&env, &rules)?;
 
         src.withdraw(&me, &amount);
         Self::authorise_pull(&env, &to, amount);
