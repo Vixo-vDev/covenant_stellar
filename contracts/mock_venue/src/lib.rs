@@ -77,7 +77,10 @@ impl MockVenue {
     }
 
     pub fn balance(env: Env, owner: Address) -> i128 {
-        env.storage().persistent().get(&Key::Bal(owner)).unwrap_or(0)
+        env.storage()
+            .persistent()
+            .get(&Key::Bal(owner))
+            .unwrap_or(0)
     }
 
     pub fn apy_bps(env: Env) -> u32 {

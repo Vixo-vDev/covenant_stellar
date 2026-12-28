@@ -167,7 +167,11 @@ impl BlendVenue {
             &me,
             &vec![
                 &env,
-                Request { request_type: SUPPLY, address: asset, amount },
+                Request {
+                    request_type: SUPPLY,
+                    address: asset,
+                    amount,
+                },
             ],
         );
         let minted = Self::b_tokens(env.clone()) - before;
@@ -197,7 +201,11 @@ impl BlendVenue {
             &me,
             &vec![
                 &env,
-                Request { request_type: WITHDRAW, address: asset.clone(), amount },
+                Request {
+                    request_type: WITHDRAW,
+                    address: asset.clone(),
+                    amount,
+                },
             ],
         );
         let burned = before - Self::b_tokens(env.clone());
@@ -231,7 +239,12 @@ impl BlendVenue {
         let pool = Self::pool(env.clone());
         let client = BlendPoolClient::new(&env, &pool);
         let r = client.get_reserve(&Self::asset(env.clone()));
-        let util = utilisation(r.data.b_supply, r.data.b_rate, r.data.d_supply, r.data.d_rate);
+        let util = utilisation(
+            r.data.b_supply,
+            r.data.b_rate,
+            r.data.d_supply,
+            r.data.d_rate,
+        );
         let curve = Curve {
             r_base: r.config.r_base as i128,
             r_one: r.config.r_one as i128,
@@ -277,7 +290,10 @@ impl BlendVenue {
     }
 
     fn share(env: &Env, owner: &Address) -> i128 {
-        env.storage().persistent().get(&Key::Share(owner.clone())).unwrap_or(0)
+        env.storage()
+            .persistent()
+            .get(&Key::Share(owner.clone()))
+            .unwrap_or(0)
     }
 
     fn set_share(env: &Env, owner: &Address, b: i128) {

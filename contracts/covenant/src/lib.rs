@@ -240,9 +240,13 @@ impl Covenant {
 
     pub fn delegate(env: Env, router: Address, expires_at: u64) -> Result<(), Error> {
         Self::owner(env.clone()).require_auth();
-        env.storage()
-            .instance()
-            .set(&Key::Delegation, &Delegation { router: router.clone(), expires_at });
+        env.storage().instance().set(
+            &Key::Delegation,
+            &Delegation {
+                router: router.clone(),
+                expires_at,
+            },
+        );
         Self::keep_alive(&env);
         Delegated { router, expires_at }.publish(&env);
         Ok(())
@@ -509,7 +513,9 @@ impl Covenant {
     /// Keep the vault's own state on the ledger, so nobody has to restore it.
     fn keep_alive(env: &Env) {
         let to = KEEP_ALIVE.min(env.storage().max_ttl());
-        env.storage().instance().extend_ttl(to.saturating_sub(17_280).min(RENEW_BELOW), to);
+        env.storage()
+            .instance()
+            .extend_ttl(to.saturating_sub(17_280).min(RENEW_BELOW), to);
     }
 
     fn stamp(env: &Env) {

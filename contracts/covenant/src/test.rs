@@ -60,7 +60,10 @@ impl MockVenue {
         TokenClient::new(&env, &token).transfer(&env.current_contract_address(), &owner, &amount);
     }
     pub fn balance(env: Env, owner: Address) -> i128 {
-        env.storage().persistent().get(&VKey::Bal(owner)).unwrap_or(0)
+        env.storage()
+            .persistent()
+            .get(&VKey::Bal(owner))
+            .unwrap_or(0)
     }
     pub fn apy_bps(env: Env) -> u32 {
         env.storage().instance().get(&VKey::Apy).unwrap()
@@ -86,7 +89,7 @@ struct Fix {
 }
 
 const CAP_BPS: u32 = 4_000; // no more than 40% in one venue
-const MIN_GAIN: u32 = 150;  // 1.5 points of improvement
+const MIN_GAIN: u32 = 150; // 1.5 points of improvement
 const MAX_UTIL: u32 = 9_000;
 const INTERVAL: u32 = 100;
 
@@ -104,9 +107,8 @@ fn setup() -> Fix {
     let token_id = sac.address();
     let token = TokenClient::new(&env, &token_id);
 
-    let mk = |apy: u32, util: u32| -> Address {
-        env.register(MockVenue, (token_id.clone(), apy, util))
-    };
+    let mk =
+        |apy: u32, util: u32| -> Address { env.register(MockVenue, (token_id.clone(), apy, util)) };
     let safe = mk(500, 5_000);
     let better = mk(900, 5_000);
     let evil = mk(5_000, 5_000);
@@ -118,21 +120,30 @@ fn setup() -> Fix {
         max_util_bps: MAX_UTIL,
         min_interval: INTERVAL as u64,
     };
-    let vault_id = env.register(
-        Covenant,
-        (owner.clone(), token_id.clone(), rules),
-    );
+    let vault_id = env.register(Covenant, (owner.clone(), token_id.clone(), rules));
     let vault = CovenantClient::new(&env, &vault_id);
 
     StellarAssetClient::new(&env, &token_id).mint(&owner, &1_000_000);
 
-    Fix { env, owner, router, stranger, token, vault, vault_id, safe, better, evil }
+    Fix {
+        env,
+        owner,
+        router,
+        stranger,
+        token,
+        vault,
+        vault_id,
+        safe,
+        better,
+        evil,
+    }
 }
 
 fn funded() -> Fix {
     let f = setup();
     f.vault.deposit(&100_000);
-    f.vault.delegate(&f.router, &(f.env.ledger().sequence() as u64 + 10_000));
+    f.vault
+        .delegate(&f.router, &(f.env.ledger().sequence() as u64 + 10_000));
     f
 }
 
@@ -246,7 +257,8 @@ fn attack_stranger_invests() {
 fn attack_router_acts_after_expiry() {
     let f = setup();
     f.vault.deposit(&100_000);
-    f.vault.delegate(&f.router, &(f.env.ledger().sequence() as u64 + 50));
+    f.vault
+        .delegate(&f.router, &(f.env.ledger().sequence() as u64 + 50));
     f.env.ledger().set_sequence_number(1_000 + 51);
     let e = f.vault.try_invest(&f.safe, &1_000);
     assert_eq!(e, Err(Ok(Error::DelegationExpired)));
@@ -294,8 +306,14 @@ fn attack_router_divests_more_than_the_position() {
 #[test]
 fn attack_zero_and_negative_amounts() {
     let f = funded();
-    assert_eq!(f.vault.try_invest(&f.safe, &0), Err(Ok(Error::AmountNotPositive)));
-    assert_eq!(f.vault.try_invest(&f.safe, &-1), Err(Ok(Error::AmountNotPositive)));
+    assert_eq!(
+        f.vault.try_invest(&f.safe, &0),
+        Err(Ok(Error::AmountNotPositive))
+    );
+    assert_eq!(
+        f.vault.try_invest(&f.safe, &-1),
+        Err(Ok(Error::AmountNotPositive))
+    );
     assert_eq!(f.vault.try_withdraw(&0), Err(Ok(Error::AmountNotPositive)));
 }
 
@@ -399,14 +417,17 @@ fn b1_owner_still_withdraws_everything_after_dropping_a_venue_from_the_list() {
 fn b1_total_still_counts_money_in_a_dropped_venue() {
     let f = funded();
     f.vault.invest(&f.safe, &40_000);
-    let _ = f.vault.try_set_rules(&rules_with(&f, vec![&f.env, f.better.clone()]));
+    let _ = f
+        .vault
+        .try_set_rules(&rules_with(&f, vec![&f.env, f.better.clone()]));
     assert_eq!(f.vault.total(), 100_000);
 }
 
 #[test]
 fn b1_an_empty_venue_can_leave_the_list() {
     let f = funded();
-    f.vault.set_rules(&rules_with(&f, vec![&f.env, f.better.clone()]));
+    f.vault
+        .set_rules(&rules_with(&f, vec![&f.env, f.better.clone()]));
     assert_eq!(f.vault.rules().venues.len(), 1);
 }
 
@@ -430,7 +451,10 @@ fn b2_withdrawing_more_than_the_reachable_amount_says_so() {
     let f = funded();
     f.vault.invest(&f.safe, &30_000);
     MockVenueClient::new(&f.env, &f.safe).set_frozen(&true);
-    assert_eq!(f.vault.try_withdraw(&100_000), Err(Ok(Error::InsufficientIdle)));
+    assert_eq!(
+        f.vault.try_withdraw(&100_000),
+        Err(Ok(Error::InsufficientIdle))
+    );
     // Nothing moved: the failed attempt left every balance as it was.
     assert_eq!(f.vault.total(), 100_000);
 }
@@ -456,7 +480,10 @@ fn b3_set_rules_refuses_impossible_limits() {
 fn b3_a_venue_listed_twice_cannot_inflate_the_cap() {
     let f = funded();
     f.vault.invest(&f.safe, &40_000);
-    let twice = rules_with(&f, vec![&f.env, f.safe.clone(), f.safe.clone(), f.better.clone()]);
+    let twice = rules_with(
+        &f,
+        vec![&f.env, f.safe.clone(), f.safe.clone(), f.better.clone()],
+    );
     assert_eq!(f.vault.try_set_rules(&twice), Err(Ok(Error::BadRules)));
     assert_eq!(f.vault.total(), 100_000);
 }
@@ -467,7 +494,9 @@ fn b3_a_venue_listed_twice_cannot_inflate_the_cap() {
 fn b4_owner_actions_keep_the_vault_alive_for_a_month() {
     let f = funded();
     f.vault.deposit(&1_000);
-    let ttl = f.env.as_contract(&f.vault_id, || f.env.storage().instance().get_ttl());
+    let ttl = f
+        .env
+        .as_contract(&f.vault_id, || f.env.storage().instance().get_ttl());
     // About 30 days of 5-second ledgers.
     assert!(ttl >= 518_400, "instance TTL is only {ttl} ledgers");
 }
@@ -479,7 +508,10 @@ fn b5_cooldown_ends_exactly_after_the_interval() {
     let f = funded();
     f.vault.invest(&f.safe, &10_000);
     f.env.ledger().set_sequence_number(1_000 + INTERVAL - 1);
-    assert_eq!(f.vault.try_invest(&f.safe, &10_000), Err(Ok(Error::CooldownActive)));
+    assert_eq!(
+        f.vault.try_invest(&f.safe, &10_000),
+        Err(Ok(Error::CooldownActive))
+    );
     f.env.ledger().set_sequence_number(1_000 + INTERVAL);
     assert_eq!(f.vault.try_invest(&f.safe, &10_000), Ok(Ok(())));
 }
@@ -492,7 +524,10 @@ fn b6_router_may_act_on_its_last_ledger_and_not_after() {
     f.env.ledger().set_sequence_number(1_050);
     assert_eq!(f.vault.try_invest(&f.safe, &1_000), Ok(Ok(())));
     f.env.ledger().set_sequence_number(1_051 + INTERVAL);
-    assert_eq!(f.vault.try_invest(&f.safe, &1_000), Err(Ok(Error::DelegationExpired)));
+    assert_eq!(
+        f.vault.try_invest(&f.safe, &1_000),
+        Err(Ok(Error::DelegationExpired))
+    );
 }
 
 // B7. A permission that is already over grants nothing.
@@ -502,7 +537,10 @@ fn b7_a_delegation_that_already_expired_grants_nothing() {
     let f = setup();
     f.vault.deposit(&100_000);
     f.vault.delegate(&f.router, &999);
-    assert_eq!(f.vault.try_invest(&f.safe, &1_000), Err(Ok(Error::DelegationExpired)));
+    assert_eq!(
+        f.vault.try_invest(&f.safe, &1_000),
+        Err(Ok(Error::DelegationExpired))
+    );
 }
 
 // B8. A venue cannot call back into the vault to move more money.
@@ -511,8 +549,11 @@ fn b7_a_delegation_that_already_expired_grants_nothing() {
 fn b8_a_venue_cannot_reenter_the_vault() {
     let f = funded();
     let token_id = f.token.address.clone();
-    let evil = f.env.register(ReentrantVenue, (f.vault_id.clone(), token_id));
-    f.vault.set_rules(&rules_with(&f, vec![&f.env, f.safe.clone(), evil.clone()]));
+    let evil = f
+        .env
+        .register(ReentrantVenue, (f.vault_id.clone(), token_id));
+    f.vault
+        .set_rules(&rules_with(&f, vec![&f.env, f.safe.clone(), evil.clone()]));
     assert!(f.vault.try_invest(&evil, &10_000).is_err());
     assert_eq!(f.token.balance(&f.vault_id), 100_000);
 }
@@ -524,7 +565,8 @@ fn b9_router_empties_a_venue_and_then_it_can_leave_the_list() {
     let f = funded();
     f.vault.invest(&f.safe, &40_000);
     f.vault.divest(&f.safe, &40_000);
-    f.vault.set_rules(&rules_with(&f, vec![&f.env, f.better.clone()]));
+    f.vault
+        .set_rules(&rules_with(&f, vec![&f.env, f.better.clone()]));
     assert_eq!(f.token.balance(&f.vault_id), 100_000);
 }
 
@@ -534,7 +576,14 @@ fn b9_router_empties_a_venue_and_then_it_can_leave_the_list() {
 fn b10_owner_and_router_actions_emit_events() {
     let f = funded();
     // Read right after each call: the test host keeps the last invocation's events.
-    let mine = |f: &Fix| f.env.events().all().filter_by_contract(&f.vault_id).events().len();
+    let mine = |f: &Fix| {
+        f.env
+            .events()
+            .all()
+            .filter_by_contract(&f.vault_id)
+            .events()
+            .len()
+    };
     f.vault.invest(&f.safe, &10_000);
     assert!(mine(&f) >= 1, "invest left no vault event");
     f.vault.withdraw(&1_000);
@@ -549,7 +598,9 @@ fn b10_owner_and_router_actions_emit_events() {
 fn b11_random_router_moves_never_lose_or_leak_money() {
     let mut seed: u64 = 0x5eed_c0de;
     let mut next = |n: u64| {
-        seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+        seed = seed
+            .wrapping_mul(6364136223846793005)
+            .wrapping_add(1442695040888963407);
         (seed >> 33) % n
     };
     for _round in 0..20 {

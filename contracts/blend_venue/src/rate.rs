@@ -148,7 +148,12 @@ mod test {
         let (_, _, _, _, c) = live();
         let below = borrow_rate(&c, 9_400_000);
         let above = borrow_rate(&c, 9_900_000);
-        assert!(above > below * 2, "past 95% the rate must bite: {} -> {}", below, above);
+        assert!(
+            above > below * 2,
+            "past 95% the rate must bite: {} -> {}",
+            below,
+            above
+        );
     }
 
     /// The figure the README cites, recomputed from the reserve's own state.
@@ -166,14 +171,26 @@ mod test {
         let u = utilisation(bs, br, ds, dr);
         let borrow = borrow_rate(&c, u);
         let supply = supply_rate(&c, u, 1_000_000); // bstop_rate from get_config
-        assert!(supply < borrow, "supply {} must be under borrow {}", supply, borrow);
+        assert!(
+            supply < borrow,
+            "supply {} must be under borrow {}",
+            supply,
+            borrow
+        );
         assert!(supply > 0);
     }
 
     #[test]
     fn an_empty_reserve_is_not_a_division_by_zero() {
         assert_eq!(utilisation(0, SCALAR_12, 0, SCALAR_12), 0);
-        let c = Curve { r_base: 0, r_one: 0, r_two: 0, r_three: 0, util_target: 0, ir_mod: SCALAR_7 };
+        let c = Curve {
+            r_base: 0,
+            r_one: 0,
+            r_two: 0,
+            r_three: 0,
+            util_target: 0,
+            ir_mod: SCALAR_7,
+        };
         assert_eq!(borrow_rate(&c, 0), 0);
     }
 
@@ -182,6 +199,9 @@ mod test {
         let b_rate = 1_085_290_870_587;
         let want = 1_0000000;
         let b = underlying_to_b_tokens(want, b_rate);
-        assert!(b_tokens_to_underlying(b, b_rate) >= want, "a withdrawal must not fall short");
+        assert!(
+            b_tokens_to_underlying(b, b_rate) >= want,
+            "a withdrawal must not fall short"
+        );
     }
 }

@@ -32,7 +32,13 @@ impl MockPool {
         env.storage().instance().set(&PKey::Asset, &asset);
         env.storage().instance().set(&PKey::BRate, &B_RATE);
     }
-    pub fn submit(env: Env, from: Address, spender: Address, to: Address, requests: Vec<Request>) -> Positions {
+    pub fn submit(
+        env: Env,
+        from: Address,
+        spender: Address,
+        to: Address,
+        requests: Vec<Request>,
+    ) -> Positions {
         let asset: Address = env.storage().instance().get(&PKey::Asset).unwrap();
         let token = TokenClient::new(&env, &asset);
         let me = env.current_contract_address();
@@ -55,28 +61,57 @@ impl MockPool {
         Self::get_positions(env, from)
     }
     pub fn get_positions(env: Env, address: Address) -> Positions {
-        let b: i128 = env.storage().persistent().get(&PKey::Supply(address)).unwrap_or(0);
+        let b: i128 = env
+            .storage()
+            .persistent()
+            .get(&PKey::Supply(address))
+            .unwrap_or(0);
         let mut supply = Map::new(&env);
         supply.set(0u32, b);
-        Positions { liabilities: Map::new(&env), collateral: Map::new(&env), supply }
+        Positions {
+            liabilities: Map::new(&env),
+            collateral: Map::new(&env),
+            supply,
+        }
     }
     pub fn get_reserve(_env: Env, asset: Address) -> Reserve {
         Reserve {
             asset,
             config: ReserveConfig {
-                c_factor: 0, decimals: 7, enabled: true, index: 0, l_factor: 0, max_util: 9_500000,
-                r_base: 100000, r_one: 400000, r_three: 50_000000, r_two: 2_000000,
-                reactivity: 0, supply_cap: i128::MAX, util: 7_500000,
+                c_factor: 0,
+                decimals: 7,
+                enabled: true,
+                index: 0,
+                l_factor: 0,
+                max_util: 9_500000,
+                r_base: 100000,
+                r_one: 400000,
+                r_three: 50_000000,
+                r_two: 2_000000,
+                reactivity: 0,
+                supply_cap: i128::MAX,
+                util: 7_500000,
             },
             data: ReserveData {
-                b_rate: B_RATE, b_supply: 10_000_000_000, backstop_credit: 0, d_rate: 1_000000000000,
-                d_supply: 5_000_000_000, ir_mod: 1_0000000, last_time: 0,
+                b_rate: B_RATE,
+                b_supply: 10_000_000_000,
+                backstop_credit: 0,
+                d_rate: 1_000000000000,
+                d_supply: 5_000_000_000,
+                ir_mod: 1_0000000,
+                last_time: 0,
             },
             scalar: 1_0000000,
         }
     }
     pub fn get_config(env: Env) -> PoolConfig {
-        PoolConfig { bstop_rate: 2000000, max_positions: 4, min_collateral: 0, oracle: env.current_contract_address(), status: 0 }
+        PoolConfig {
+            bstop_rate: 2000000,
+            max_positions: 4,
+            min_collateral: 0,
+            oracle: env.current_contract_address(),
+            status: 0,
+        }
     }
 }
 
@@ -101,7 +136,13 @@ fn setup() -> Fix {
     StellarAssetClient::new(&env, &asset).mint(&vault, &10_000_000_000);
     let token = TokenClient::new(&env, &asset);
     let adapter = BlendVenueClient::new(&env, &adapter_id);
-    Fix { env, token, adapter, adapter_id, vault }
+    Fix {
+        env,
+        token,
+        adapter,
+        adapter_id,
+        vault,
+    }
 }
 
 // A1. Money goes in and comes back, losing at most rounding, never in the caller's favour.
@@ -110,7 +151,10 @@ fn a1_supply_and_withdraw_round_trip() {
     let f = setup();
     f.adapter.deposit(&f.vault, &100_0000000);
     let held = f.adapter.balance(&f.vault);
-    assert!((1_000_000_000 - 1..=1_000_000_000).contains(&held), "balance after supply: {held}");
+    assert!(
+        (1_000_000_000 - 1..=1_000_000_000).contains(&held),
+        "balance after supply: {held}"
+    );
     f.adapter.withdraw(&f.vault, &held);
     assert!(f.token.balance(&f.vault) >= 10_000_000_000 - 1);
 }
@@ -126,7 +170,11 @@ fn a2_balance_is_always_withdrawable() {
         if held > 0 {
             f.adapter.withdraw(&f.vault, &held);
         }
-        assert_eq!(f.adapter.balance(&f.vault), 0, "left after withdrawing {held}");
+        assert_eq!(
+            f.adapter.balance(&f.vault),
+            0,
+            "left after withdrawing {held}"
+        );
     }
 }
 
@@ -151,7 +199,15 @@ fn sec2_depositors_do_not_see_each_others_money() {
     StellarAssetClient::new(&f.env, &f.token.address).mint(&other, &50_0000000);
     f.adapter.deposit(&f.vault, &100_0000000);
     f.adapter.deposit(&other, &50_0000000);
-    assert!(f.adapter.balance(&other) <= 50_0000000, "other sees {}", f.adapter.balance(&other));
-    assert!(f.adapter.balance(&f.vault) <= 100_0000000, "vault sees {}", f.adapter.balance(&f.vault));
+    assert!(
+        f.adapter.balance(&other) <= 50_0000000,
+        "other sees {}",
+        f.adapter.balance(&other)
+    );
+    assert!(
+        f.adapter.balance(&f.vault) <= 100_0000000,
+        "vault sees {}",
+        f.adapter.balance(&f.vault)
+    );
     let _ = f.adapter_id;
 }
