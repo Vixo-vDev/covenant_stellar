@@ -10,12 +10,14 @@ import { useEffect, useState } from "react";
 import { TESTNET } from "../../lib/chain";
 import {
   SandboxError,
+  addRouter,
   createSandbox,
   currentMode,
   enterSandbox,
   enterSimulation,
   leave,
   loadSandbox,
+  saveSandbox,
   type Step,
 } from "../../lib/chain/sandbox";
 import { useA } from "../app-copy";
@@ -42,7 +44,7 @@ function reloadInto(route: string) {
   window.location.reload();
 }
 
-const ORDER: Step[] = ["key", "fund", "vault"];
+const ORDER: Step[] = ["key", "fund", "vault", "router"];
 
 export function TryFlow() {
   const t = useA().tryIt;
@@ -131,6 +133,7 @@ export function ModeBar({ explorer }: { explorer: (id: string) => string }) {
   if (!CAN_TRY || !mode) return null;
   const sandbox = mode === "sandbox" ? loadSandbox() : null;
   return (
+    <>
     <div className={`modebar ${mode === "sim" ? "is-sim" : ""}`}>
       <div className="modebar-inner">
         <div className="modebar-text">
@@ -156,6 +159,43 @@ export function ModeBar({ explorer }: { explorer: (id: string) => string }) {
           }}
         >
           {t.leave}
+        </Button>
+      </div>
+    </div>
+    {sandbox && !sandbox.router ? <AddRouter /> : null}
+    </>
+  );
+}
+
+/** For a test vault made without its router (an older one, or a failed step). */
+function AddRouter() {
+  const t = useA().tryIt;
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+  return (
+    <div className="modebar modebar-note">
+      <div className="modebar-inner">
+        <div className="modebar-text">
+          <span className="sub">{failed ? t.routerFailed : t.noRouter}</span>
+        </div>
+        <Button
+          small
+          busy={busy}
+          onClick={async () => {
+            const s = loadSandbox();
+            if (!s) return;
+            setBusy(true);
+            setFailed(false);
+            try {
+              saveSandbox(await addRouter(s, TESTNET.rpcUrl));
+              window.location.reload();
+            } catch {
+              setFailed(true);
+              setBusy(false);
+            }
+          }}
+        >
+          {t.addRouter}
         </Button>
       </div>
     </div>

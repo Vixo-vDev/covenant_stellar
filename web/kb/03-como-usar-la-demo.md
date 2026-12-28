@@ -31,13 +31,29 @@ Al usarlo, la página:
 1. Crea una llave de prueba en su navegador.
 2. Pide 10,000 XLM de prueba a Friendbot.
 3. Despliega una bóveda propia para usted, con el mismo contrato y las mismas reglas de ejemplo.
-4. Abre su bóveda, ya conectada.
+4. Crea un router de prueba y lo delega por una semana.
+5. Abre su bóveda, ya conectada.
 
 Desde ahí puede depositar, retirar, cambiar reglas, delegar un router y revocarlo. Cada acción es una transacción real en la red de pruebas, que puede abrir en StellarExpert. Una franja en la parte superior le recuerda que usa una wallet de prueba e incluye el enlace a su bóveda.
 
 La llave vive solo en esa pestaña y no tiene valor real: al cerrarla, se pierde. Para volver a la bóveda de ejemplo, use "Salir" en la franja superior.
 
 Si Friendbot no responde, la página lo indica y le ofrece reintentar o usar el modo simulado. En el modo simulado todo funciona igual, pero nada se envía a la red.
+
+## Mover el dinero como el bot
+<!-- keywords: router, bot, put money to work, money not working, move as the bot, router vs vault, test router, mover como el bot, dinero trabajando, router y boveda -->
+
+La bóveda y el router son cosas distintas. Usted, como dueña, deposita y retira; solo el router puede poner el dinero a trabajar en un venue. Sin router, lo que deposite se queda libre en la bóveda.
+
+En la bóveda de prueba usted también controla el router de prueba:
+
+1. Deposite XLM desde Posición.
+2. Vaya a Venues, escriba un monto en "Probar con" y haga clic en "Preguntar".
+3. Abra un venue y use "Mover aquí como el bot".
+
+Si el movimiento cumple sus reglas, el dinero se mueve y aparece como "Trabajando" en Posición, con su transacción en StellarExpert. Si rompe una regla, por ejemplo un venue prestado arriba de su techo, el contrato lo rechaza y no se firma nada. Si revoca al router, sus siguientes intentos también se rechazan.
+
+Si su bóveda de prueba no tiene router, la franja superior ofrece "Agregar un router de prueba".
 
 ## Navegación general
 <!-- keywords: navigation, menu, pages, sections, language, spanish, english, layout -->

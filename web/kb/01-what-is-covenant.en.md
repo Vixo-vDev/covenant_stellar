@@ -32,7 +32,7 @@ Handing the work to a bot saves you from watching the markets, but it creates an
 
 **Lent out.** How much of a venue's money is already lent to other people. The higher it is, the less money is left available to withdraw.
 
-**Router or bot.** An address the owner allows to move funds between the permitted venues. It cannot withdraw or change the rules.
+**Router or bot.** An address separate from the vault, which the owner allows to move funds between the permitted venues for a limited time. It cannot withdraw or change the rules. Without a router, deposited money stays free in the vault.
 
 **Ledger.** Each block of the Stellar network. One closes about every 5 seconds, and some of Covenant's time limits are measured in ledgers.
 

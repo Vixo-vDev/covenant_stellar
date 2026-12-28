@@ -189,7 +189,7 @@ const en: Copy = {
   },
   trust: [
     { text: "Open source" },
-    { text: "117 tests · 17 attacks" },
+    { text: "120 tests · 17 attacks" },
     { text: "Your keys stay yours" },
   ],
   preview: {
@@ -301,7 +301,7 @@ const en: Copy = {
     moreNote: "Every answer here can be checked in the code.",
     code: "Read the contract",
     run: "Run it in 10 minutes",
-    foot: "MIT · 117 tests · 17 attacks refused",
+    foot: "MIT · 120 tests · 17 attacks refused",
     items: [
       { q: "Can the bot steal my money?", a: "No. It can only move funds between pools you approved. It can't withdraw." },
       { q: "What if Covenant disappears?", a: "Your withdrawal is a contract call. It works without us." },
@@ -384,7 +384,7 @@ const es: Copy = {
   },
   trust: [
     { text: "Código abierto" },
-    { text: "117 pruebas · 17 ataques" },
+    { text: "120 pruebas · 17 ataques" },
     { text: "Tus llaves son tuyas" },
   ],
   preview: {
@@ -496,7 +496,7 @@ const es: Copy = {
     moreNote: "Cada respuesta se puede comprobar en el código.",
     code: "Leer el contrato",
     run: "Córrelo en 10 minutos",
-    foot: "MIT · 117 pruebas · 17 ataques rechazados",
+    foot: "MIT · 120 pruebas · 17 ataques rechazados",
     items: [
       { q: "¿El bot puede robarme?", a: "No. Solo mueve fondos entre albercas que aprobaste. No puede retirar." },
       { q: "¿Y si Covenant desaparece?", a: "Tu retiro es una llamada al contrato. Funciona sin nosotros." },

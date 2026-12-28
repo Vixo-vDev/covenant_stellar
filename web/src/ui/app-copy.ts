@@ -239,7 +239,14 @@ export interface AppCopy {
     pitch: string;
     title: string;
     desc: string;
-    steps: { key: string; fund: string; vault: string };
+    steps: { key: string; fund: string; vault: string; router: string };
+    asBot: (amount: string) => string;
+    asBotNote: string;
+    asBotDone: (amount: string) => string;
+    asBotRefused: string;
+    addRouter: string;
+    noRouter: string;
+    routerFailed: string;
     keyNote: string;
     failFund: string;
     failVault: string;
@@ -541,7 +548,15 @@ const en: AppCopy = {
       key: "Creating a test key in this browser",
       fund: "Getting 10,000 test XLM from Friendbot",
       vault: "Deploying your vault with the example rules",
+      router: "Creating a test router and delegating it for a week",
     },
+    asBot: (a) => `Move ${a} XLM here as the bot`,
+    asBotNote: "Signs with this tab's test router. The contract checks every rule before anything moves.",
+    asBotDone: (a) => `The bot moved ${a} XLM here.`,
+    asBotRefused: "The contract refused it. Nothing was signed.",
+    addRouter: "Add a test router",
+    noRouter: "This test vault has no router yet, so nothing can move your money into a venue.",
+    routerFailed: "The test router could not be set up just now.",
     keyNote: "The key lives only in this tab and has no real value. Close the tab and it is gone.",
     failFund: "Friendbot did not answer. It may be busy; try again in a minute.",
     failVault: "The vault could not be deployed just now.",
@@ -549,7 +564,7 @@ const en: AppCopy = {
     sim: "Use the simulation instead",
     cancel: "Cancel",
     sandboxBar: (o) => `Test wallet ${o} · testnet only`,
-    sandboxSub: "Your own vault: every action is a real transaction on the test network.",
+    sandboxSub: "Your own vault: every action is a real transaction on the test network. Deposit, then move it as the bot from Venues.",
     yourVault: "Your vault on Stellar Expert",
     simBar: "Simulation",
     simSub: "Nothing is sent to the network.",
@@ -848,7 +863,15 @@ const es: AppCopy = {
       key: "Creando una llave de prueba en este navegador",
       fund: "Pidiendo 10,000 XLM de prueba a Friendbot",
       vault: "Desplegando su bóveda con las reglas de ejemplo",
+      router: "Creando un router de prueba y delegándolo por una semana",
     },
+    asBot: (a) => `Mover ${a} XLM aquí como el bot`,
+    asBotNote: "Firma con el router de prueba de esta pestaña. El contrato revisa cada regla antes de mover algo.",
+    asBotDone: (a) => `El bot movió ${a} XLM aquí.`,
+    asBotRefused: "El contrato lo rechazó. No se firmó nada.",
+    addRouter: "Agregar un router de prueba",
+    noRouter: "Esta bóveda de prueba todavía no tiene router, así que nada puede mover su dinero a un venue.",
+    routerFailed: "No se pudo preparar el router de prueba en este momento.",
     keyNote: "La llave vive solo en esta pestaña y no tiene valor real. Al cerrarla, se pierde.",
     failFund: "Friendbot no respondió. Puede estar saturado; intente de nuevo en un minuto.",
     failVault: "No se pudo desplegar la bóveda en este momento.",
@@ -856,7 +879,7 @@ const es: AppCopy = {
     sim: "Usar el modo simulado",
     cancel: "Cancelar",
     sandboxBar: (o) => `Wallet de prueba ${o} · solo testnet`,
-    sandboxSub: "Su propia bóveda: cada acción es una transacción real en la red de pruebas.",
+    sandboxSub: "Su propia bóveda: cada acción es una transacción real en la red de pruebas. Deposite y luego muévalo como el bot desde Venues.",
     yourVault: "Su bóveda en Stellar Expert",
     simBar: "Modo simulado",
     simSub: "Nada se envía a la red.",

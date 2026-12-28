@@ -32,7 +32,7 @@ Delegar la administración a un bot resuelve el trabajo de estar vigilando, pero
 
 **Prestado.** Qué parte del dinero de un venue ya está prestada a otras personas. Mientras más alto, menos dinero queda disponible para retirar.
 
-**Router o bot.** Una dirección a la que la dueña le da permiso de mover fondos entre los venues permitidos. No puede retirar ni cambiar reglas.
+**Router o bot.** Una dirección distinta de la bóveda, a la que la dueña le da permiso de mover fondos entre los venues permitidos, por un tiempo limitado. No puede retirar ni cambiar reglas. Sin router, el dinero depositado se queda libre en la bóveda.
 
 **Ledger.** Cada bloque de la red Stellar. Se cierra uno aproximadamente cada 5 segundos, y algunos plazos de Covenant se miden en ledgers.
 

@@ -1,5 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Refusal, TxResult, VaultState, Venue } from "../../lib/types";
+import { CONTRACT_ERRORS } from "../../lib/types";
+import { TESTNET } from "../../lib/chain";
+import { RouterRefusal, currentMode, investAsRouter, loadSandbox } from "../../lib/chain/sandbox";
 import { useChain } from "../chain-context";
 import { AddressLink } from "../components/Figures";
 import { Button, useValidatedField } from "../components/Controls";
@@ -62,12 +65,14 @@ export function Venues({
   setProbe,
   verdicts,
   checking,
+  refresh,
 }: {
   state: VaultState;
   probe: bigint;
   setProbe: (next: bigint) => void;
   verdicts: VerdictMap;
   checking: boolean;
+  refresh?: () => void;
 }) {
   const a = useA();
   const lang = useLangCode();
@@ -179,7 +184,14 @@ export function Venues({
       )}
 
       {selected ? (
-        <VenueSheet venue={selected} state={state} probe={probe} result={verdicts[selected.address]} onClose={() => setOpen(null)} />
+        <VenueSheet
+          venue={selected}
+          state={state}
+          probe={probe}
+          result={verdicts[selected.address]}
+          refresh={refresh}
+          onClose={() => setOpen(null)}
+        />
       ) : null}
     </div>
   );
@@ -346,12 +358,14 @@ function VenueSheet({
   state,
   probe,
   result,
+  refresh,
   onClose,
 }: {
   venue: Venue;
   state: VaultState;
   probe: bigint;
   result: TxResult | undefined;
+  refresh?: () => void;
   onClose: () => void;
 }) {
   const a = useA();
@@ -460,6 +474,8 @@ function VenueSheet({
         </>
       ) : null}
 
+      <BotMove venue={venue} amount={probe} refresh={refresh} />
+
       <div className="form-actions">
         <Button onClick={onClose}>{a.common.close}</Button>
       </div>
@@ -478,5 +494,58 @@ function Check({ name, pass, detail }: { name: string; pass: boolean; detail: st
         <span>{detail}</span>
       </span>
     </li>
+  );
+}
+
+/**
+ * In a test vault, the visitor can act as the bot: the tab's test router signs
+ * a real invest. The contract applies every rule; a refused move signs nothing.
+ */
+function BotMove({ venue, amount, refresh }: { venue: Venue; amount: bigint; refresh?: () => void }) {
+  const a = useA();
+  const t = a.tryIt;
+  const chain = useChain();
+  const sandbox = currentMode() === "sandbox" ? loadSandbox() : null;
+  const [busy, setBusy] = useState(false);
+  const [done, setDone] = useState<string | null>(null);
+  const [refused, setRefused] = useState<string | null>(null);
+  if (!sandbox?.router || amount <= 0n) return null;
+  return (
+    <div className="bot-move">
+      <p className="bot-move-note">{t.asBotNote}</p>
+      <Button
+        variant="primary"
+        busy={busy}
+        onClick={async () => {
+          setBusy(true);
+          setDone(null);
+          setRefused(null);
+          try {
+            setDone(await investAsRouter(sandbox, TESTNET.rpcUrl, venue.address, amount));
+            refresh?.();
+          } catch (e) {
+            const name = e instanceof RouterRefusal && e.code !== null ? CONTRACT_ERRORS[e.code] : undefined;
+            setRefused(name ? errorWhy(a, { errorName: name }) : a.common.readFailed);
+          } finally {
+            setBusy(false);
+          }
+        }}
+      >
+        {t.asBot(stroops(amount))}
+      </Button>
+      {done ? (
+        <div className="notice notice-done" role="status">
+          {t.asBotDone(stroops(amount))}{" "}
+          <a href={chain.explorerTx(done)} target="_blank" rel="noreferrer">
+            {a.tx.tx} {done.slice(0, 8)}…
+          </a>
+        </div>
+      ) : null}
+      {refused ? (
+        <div className="notice notice-refuse" role="alert">
+          {t.asBotRefused} {refused}
+        </div>
+      ) : null}
+    </div>
   );
 }

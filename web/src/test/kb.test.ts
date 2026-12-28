@@ -166,3 +166,14 @@ describe("A6 · newcomers are pointed to the test wallet", () => {
     expect(hits.some((h) => /wallet de prueba|Probar sin wallet|without a wallet/i.test(h.passage.text + h.passage.section))).toBe(true);
   });
 });
+
+describe("A7 · the difference between the vault and the router is explained", () => {
+  it.each([
+    ["¿Por qué mi dinero no se pone a trabajar?", "es"],
+    ["¿El router y la bóveda son lo mismo?", "es"],
+    ["Why isn't my money working?", "en"],
+  ] as const)("%s", (q, lang) => {
+    const hits = search(index, q, [], 4, lang);
+    expect(hits.some((h) => /router/i.test(h.passage.text))).toBe(true);
+  });
+});

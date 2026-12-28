@@ -31,13 +31,29 @@ When you use it, the page:
 1. Creates a test key in your browser.
 2. Gets 10,000 test XLM from Friendbot.
 3. Deploys a vault of your own, with the same contract and the same example rules.
-4. Opens your vault, already connected.
+4. Creates a test router and delegates it for a week.
+5. Opens your vault, already connected.
 
 From there you can deposit, withdraw, change rules, delegate a router and revoke it. Every action is a real transaction on the test network, which you can open on StellarExpert. A bar at the top reminds you that you are using a test wallet and links to your vault.
 
 The key lives only in that tab and has no real value: close the tab and it is gone. To go back to the example vault, use "Leave" in the top bar.
 
 If Friendbot does not answer, the page says so and offers to try again or to use the simulation. In the simulation everything works the same way, but nothing is sent to the network.
+
+## Moving the money as the bot
+<!-- keywords: router, bot, put money to work, money not working, move as the bot, router vs vault, test router -->
+
+The vault and the router are different things. You, as the owner, deposit and withdraw; only the router can put the money to work in a venue. Without a router, whatever you deposit stays free in the vault.
+
+In the test vault you also control the test router:
+
+1. Deposit XLM from Position.
+2. Go to Venues, enter an amount in "Test with" and click "Ask".
+3. Open a venue and use "Move here as the bot".
+
+If the move keeps to your rules, the money moves and shows as "Working" in Position, with its transaction on StellarExpert. If it breaks a rule, for example a venue lent out past your ceiling, the contract refuses it and nothing is signed. If you revoke the router, its next attempts are refused too.
+
+If your test vault has no router, the top bar offers "Add a test router".
 
 ## Getting around
 <!-- keywords: navigation, menu, pages, sections, language, spanish, english, layout -->

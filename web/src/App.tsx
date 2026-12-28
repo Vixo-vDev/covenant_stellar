@@ -222,7 +222,7 @@ export function App({ chain, vault }: { chain: Chain; vault: Address }) {
         ) : view.phase === "error" || !state ? (
           <ReadFailed message={view.error} retry={view.refresh} />
         ) : route === "venues" ? (
-          <Venues state={state} probe={probe} setProbe={setProbe} verdicts={verdicts} checking={checking} />
+          <Venues state={state} probe={probe} setProbe={setProbe} verdicts={verdicts} checking={checking} refresh={view.refresh} />
         ) : route === "covenant" ? (
           <Covenant state={state} refresh={view.refresh} />
         ) : (

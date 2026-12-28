@@ -32,9 +32,11 @@ VITE_MOCK=1 npm run dev      # a simulated vault in the browser: no wallet, no n
 
 **Try it without a wallet.** The button under the hero, or opening the page with `?try=1`,
 mints a throwaway testnet key in your browser, funds it from Friendbot and deploys a vault
-of your own from the same code and rules. Every deposit, rule change, delegation,
-revocation and withdrawal you make there is a real testnet transaction. The key lives in
-that tab only. If Friendbot is down, the page offers the simulated vault instead.
+of your own from the same code and rules, with a test router delegated to it. Every
+deposit, rule change, delegation, revocation and withdrawal you make there is a real
+testnet transaction, and in Venues "Move here as the bot" signs the router's invest, so you
+watch the contract accept a move within the rules and refuse one that breaks them. The keys
+live in that tab only. If Friendbot is down, the page offers the simulated vault instead.
 
 An assistant in the corner answers newcomers' questions from four user guides, each in
 English and Spanish (PDF, in `web/public/docs`). It answers in the language the user writes
@@ -275,8 +277,8 @@ cd keeper && npm test            # the router bot
 cd web && npx vitest run src/test # the interface's copy and preview
 ```
 
-117 tests: 35 on the vault, 12 on the Blend adapter, 1 on the mock venue, 24 on the keeper,
-45 on the web (10 on the interface, 35 on the assistant).
+120 tests: 35 on the vault, 12 on the Blend adapter, 1 on the mock venue, 24 on the keeper,
+48 on the web (10 on the interface, 38 on the assistant).
 
 ## Two implementations, one set of numbers
 
@@ -323,7 +325,7 @@ Honest, because the hackathon scores what it can confirm and nothing else.
 **Done.** The vault with its six rules and two guarantees, the Blend adapter, the keeper's
 policy engine and its live read of the pool, three contracts deployed to testnet, a full
 legitimate run with transaction hashes, thirteen attacks refused by the deployed contract,
-117 passing tests across Rust and TypeScript, and the web app: the rules as controls,
+120 passing tests across Rust and TypeScript, and the web app: the rules as controls,
 signed from a wallet, in English and Spanish.
 
 **Not done.** Nothing is audited. The `mock_venue` contracts pay no yield and exist only to

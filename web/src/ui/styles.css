@@ -7797,3 +7797,28 @@ button.vgate:focus-visible {
     animation: none;
   }
 }
+
+.bot-move {
+  margin-top: var(--s-5);
+  padding-top: var(--s-5);
+  border-top: 1px solid var(--rule);
+  display: grid;
+  gap: var(--s-3);
+  justify-items: start;
+}
+.bot-move-note {
+  margin: 0;
+  color: var(--ink-2);
+  font-size: var(--t-secondary);
+  line-height: 1.5;
+}
+.bot-move .notice {
+  justify-self: stretch;
+}
+.bot-move .notice a {
+  color: var(--link);
+}
+.modebar-note {
+  background: var(--l1);
+  border-bottom-color: var(--rule);
+}
