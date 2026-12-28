@@ -66,6 +66,17 @@ read_vault() { # fn args...
   stellar contract invoke --id "$VAULT" --source router --network "$NET" --send=no -- "$@" 2>/dev/null | tr -d '"'
 }
 
+# Every router attack needs a router the owner has delegated: without one, each
+# is refused with #3 NoDelegation and proves nothing about the rule it aims at.
+# demo.sh revokes the router at its end, so run this before demo.sh.
+DELEG=$(read_vault delegation)
+if ! grep -q "$ROUTER" <<<"$DELEG"; then
+  echo "This vault has no live delegation to the router ($DELEG)."
+  echo "Run this before demo.sh, which revokes it, or delegate again:"
+  echo "  stellar contract invoke --id \$VAULT --source owner --network \$NET -- delegate --router \$ROUTER --expires_at <ledger>"
+  exit 1
+fi
+
 # The cap attack is sized from the vault as it stands, so it stays one stroop
 # over the cap however much the demo has moved since.
 TOTAL=$(read_vault total)
@@ -99,10 +110,24 @@ else
   skip "dropping a venue that holds money"
 fi
 
+# The signature checks come last: simulation does not check signatures, so the
+# call must otherwise pass every rule. A router move in the last few ledgers
+# would refuse it on the cooldown first, so wait that out.
+LAST=$(read_vault last_move)
+GAP=$(read_vault rules | grep -oE 'min_interval:[0-9]+' | grep -oE '[0-9]+$')
+NOW=$(curl -s -X POST https://soroban-testnet.stellar.org -H 'content-type: application/json' \
+  -d '{"jsonrpc":"2.0","id":1,"method":"getLatestLedger"}' | grep -oE '"sequence":[0-9]+' | grep -oE '[0-9]+')
+if [ "${LAST:-0}" -gt 0 ] && [ $((NOW - LAST)) -lt "${GAP:-0}" ]; then
+  WAIT=$(( (GAP - (NOW - LAST)) * 6 + 6 ))
+  printf '  \033[2m(the router moved %s ledgers ago; waiting %ss for the cooldown)\033[0m\n' $((NOW - LAST)) "$WAIT"
+  sleep "$WAIT"
+fi
+
 needs_router "a stranger posing as the router"     stranger invest --venue "$SAFE" --amount 1000000
 needs_owner "the router withdrawing to itself"   router withdraw --amount 1000000
+# Every current venue kept, so the only thing wrong with the call is who signs it.
 needs_owner "the router loosening the rules"     router set_rules --rules \
-  "{\"venues\":[\"$OFFLIST\"],\"max_venue_bps\":10000,\"min_gain_bps\":0,\"max_util_bps\":10000,\"min_interval\":0}"
+  "{\"venues\":[\"$SAFE\",\"$BETTER\",\"$TRAP\",\"$OFFLIST\"],\"max_venue_bps\":10000,\"min_gain_bps\":0,\"max_util_bps\":10000,\"min_interval\":0}"
 
 echo
 printf '  %s refused, %s unexpected\n\n' "$pass" "$fail"
