@@ -19,7 +19,7 @@ cd keeper && npm install && npm test && npm run survey
 
 `npm test` is the keeper's 24. `npm run survey` reads Blend's live pool over public RPC and tells
 you what Covenant would make of it — read-only, no keys, no signing. It should report
-about 92% utilisation on XLM and decline to enter.
+about 92% utilisation on Blend's USDC reserve and decline to enter.
 
 ## Verify the deployed contracts without deploying anything
 
@@ -54,8 +54,8 @@ stellar contract build
 ./scripts/deploy-testnet.sh     # funds the keys, deploys three vaults, delegates (~2 min)
 source deploy.env
 
-./scripts/attack.sh             # thirteen attacks, all refused
-./scripts/demo.sh               # the legitimate flow, a hash per step (~1 min)
+./scripts/attack.sh             # thirteen attacks, all refused (run it before demo.sh)
+./scripts/demo.sh               # the legitimate flow, a hash per step (~1 min); revokes the router
 ./scripts/demo-blend.sh         # the same against live Blend: refused, then allowed
 ```
 
@@ -96,8 +96,8 @@ real yield source, and only XLM has actually been supplied through it.
 ## If testnet has reset
 
 It does, a few times a year, and it takes every contract with it. The addresses above will
-answer with nothing. Run `./scripts/deploy-testnet.sh` and you will have your own in a
-minute.
+answer with nothing. Run `./scripts/deploy-testnet.sh` and you will have your own in about
+two minutes.
 
 ## Layout
 

@@ -5,10 +5,9 @@
  * network or a deployment. Every rule check below is a transcription of
  * `Covenant::invest` and `Covenant::rebalance` in the same order, so a verdict
  * here is the verdict the contract would give. The figures for the four Blend
- * reserves are the ones read from the live TestnetV2 pool at ledger 6,463,232
- * and recorded in the project README.
+ * reserves are the ones read from the live TestnetV2 pool at ledger 6,463,232.
  *
- * Swap this for the real implementation by changing one import in main.tsx.
+ * `VITE_MOCK=1` builds the interface on this instead of the real chain (main.tsx).
  */
 
 import type { Address, Chain, Rules, TxHash, TxResult, VaultState, Venue } from "./types";

@@ -15,8 +15,8 @@ it and nothing else. Two implementations satisfy it:
 
 - `src/lib/chain.ts` — the real one. Soroban RPC for reads and simulations, the Stellar
   Wallets Kit for signing. `src/lib/chain/README.md` records what was verified live.
-- `src/lib/mock.ts` — believable data, no network. Change one line in `src/main.tsx` to run
-  the whole interface on it.
+- `src/lib/mock.ts` — believable data, no network. `VITE_MOCK=1 npm run dev` runs the
+  whole interface on it.
 
 Reads and simulations go out from an address that has never existed, so nothing about
 looking at a vault requires an account.

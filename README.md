@@ -39,9 +39,11 @@ the contract can return is explained in English and Spanish.
 The web opens on
 [`CCELBRGD…4ZJE`](https://stellar.expert/explorer/testnet/contract/CCELBRGDOFWULXSGGURG6VIUVE3OTVHUJYUVMPVWOCFNUAFBUMFF4ZJE):
 500 XLM, six venues on its list (four live Blend reserves and two test venues), and a
-router delegated for a month. The keeper has already moved some of it.
+router delegated for a month. The keeper moved 200 of it into the test venue paying 9%;
+the other 300 sit free in the vault. Every Blend reserve is lent out past this vault's 90%
+exit ceiling, so the keeper leaves them alone.
 
-The vault the attacks and the demo run against:
+The vault the attacks run against, holding 1,000 XLM with 400 of it in the 900 bps venue:
 
 | | |
 |---|---|
@@ -71,7 +73,7 @@ them above 92% utilisation, and two of them **past the pool's own 95% ceiling**:
 | wETH | **99.29%** | 1465.29% |
 | wBTC | **98.52%** | 1158.84% |
 
-A reserve paying 1427% that you cannot exit is the exact thing the covenant's exit rule
+A reserve paying 1465% that you cannot exit is the exact thing the covenant's exit rule
 is for, and it is live right now.
 
 So: one vault, pointed at real Blend, and the only thing that changes is the owner's rule.
@@ -97,8 +99,8 @@ Blend failed on the ledger because the pool wrote 1,612 bytes where simulation h
 measured 1,584 a few seconds earlier. A failed transaction moves nothing, but it still
 costs its fee, so the budget now carries room for a pool that keeps moving.
 
-The adapter's own reads, straight from the chain: `apy_bps` returned 18233 and `util_bps`
-returned 9244 — the same figures `keeper/src/rate.ts` computes off-chain, from two
+The adapter's own reads, straight from the chain at ledger 6,481,600: `apy_bps` returned
+18233 and `util_bps` returned 9244 — the same figures `keeper/src/rate.ts` computes off-chain, from two
 implementations that never see each other's work.
 
 Each depositor's share of the adapter is its own: the adapter counts the bTokens each
@@ -124,10 +126,10 @@ Reproduce all of it:
 
 ```bash
 stellar contract build
-./scripts/deploy-testnet.sh     # fresh keys, fresh contracts, funded and delegated
+./scripts/deploy-testnet.sh     # funds the keys, deploys three vaults, delegates
 source deploy.env
 ./scripts/attack.sh             # every attack, against your own deployment
-./scripts/demo.sh               # the legitimate flow, with hashes
+./scripts/demo.sh               # the legitimate flow, with hashes (revokes the router at the end)
 ./scripts/demo-blend.sh         # the same vault against live Blend
 ```
 
@@ -172,9 +174,10 @@ for one.
 Because a pool can pay well and still be a trap.
 
 Blend's `TestnetV2` USDC reserve, read over Soroban RPC on **Stellar testnet at ledger
-6,463,232**: 308,130 USDC supplied against 292,027 borrowed, which is **94.77% utilisation
-against the pool's own 95% ceiling**. It pays 30.29% to suppliers. A depositor there is
-earning on money they cannot take out, and nothing tells them before they go in.
+6,483,014**: 319,661 USDC supplied against 294,245 borrowed, which is **92.04% lent out**.
+Of every 100 USDC a depositor puts in, 8 are there to take back out. It pays 27.40% to
+suppliers, and nothing tells them that before they go in. Earlier in the hackathon the same
+reserve stood at 94.77%, a hair under the pool's own 95% ceiling.
 
 Covenant reads that number itself, before it enters, and stops at the line you drew. Here
 is the keeper doing exactly that against the live pool — read-only, no keys, no signing:
@@ -183,13 +186,13 @@ is the keeper doing exactly that against the live pool — read-only, no keys, n
 $ npm run survey
 
 Blend TestnetV2 · USDC
-ledger 6463225
+ledger 6483014
 
-  supplied        308,130.87 USDC
-  borrowed        292,027.52 USDC
-  utilisation     94.77%
+  supplied        319,660.64 USDC
+  borrowed        294,244.7 USDC
+  utilisation     92.04%
   pool's ceiling  95.00%
-  supply APY      30.29%
+  supply APY      27.40%
 
 A vault holding 100 USDC, with the default covenant
 (cap 40.00%, exit ceiling 90.00%):
@@ -197,12 +200,12 @@ A vault holding 100 USDC, with the default covenant
   would stay put — no venue is both allowed and exitable right now
 ```
 
-30.29% on the table, and the answer is no. That is the whole argument in one screen.
+27.40% on the table, and the answer is no. That is the whole argument in one screen.
 
 ## The proof
 
 Thirteen attacks, fired at the deployed contract on testnet. Not simulated locally — these
-are calls to `CAKET6D4…MOHG`, and this is what the chain said:
+are calls to `CAKET6D4…MOHG`, and this is what the chain said on December 28:
 
 ```
 $ ./scripts/attack.sh
