@@ -10,11 +10,16 @@
 
 use soroban_sdk::{
     auth::{ContractContext, InvokerContractAuthEntry, SubContractInvocation},
-    contract, contractclient, contracterror, contractimpl, contracttype, token, vec, Address, Env,
-    IntoVal, Symbol, Vec,
+    contract, contractclient, contracterror, contractevent, contractimpl, contracttype, token, vec,
+    Address, Env, IntoVal, Symbol, Vec,
 };
 
 const BPS: i128 = 10_000;
+
+/// How long the vault keeps itself on the ledger after any action: about 31
+/// days of 5-second ledgers. Renewed only when less than 30 days remain.
+const KEEP_ALIVE: u32 = 535_680;
+const RENEW_BELOW: u32 = KEEP_ALIVE - 17_280;
 
 // ---------------------------------------------------------------- data types
 
@@ -72,6 +77,72 @@ pub enum Error {
     InsufficientPosition = 12,
     SameVenue = 13,
     BadRules = 14,
+    /// The new rules would drop a venue that still holds the vault's money.
+    VenueHasFunds = 15,
+}
+
+// -------------------------------------------------------------------- events
+// One per change of state, so a keeper or an interface can follow the vault
+// without polling every read.
+
+#[contractevent]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct Deposited {
+    pub amount: i128,
+}
+
+#[contractevent]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct Withdrawn {
+    pub amount: i128,
+}
+
+#[contractevent]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct Delegated {
+    #[topic]
+    pub router: Address,
+    pub expires_at: u64,
+}
+
+#[contractevent]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct Revoked {
+    pub had_router: bool,
+}
+
+#[contractevent]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct RulesSet {
+    pub venues: u32,
+    pub max_venue_bps: u32,
+    pub max_util_bps: u32,
+}
+
+#[contractevent]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct Invested {
+    #[topic]
+    pub venue: Address,
+    pub amount: i128,
+}
+
+#[contractevent]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct Divested {
+    #[topic]
+    pub venue: Address,
+    pub amount: i128,
+}
+
+#[contractevent]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct Rebalanced {
+    #[topic]
+    pub from: Address,
+    #[topic]
+    pub to: Address,
+    pub amount: i128,
 }
 
 // ------------------------------------------------------------ venue contract
@@ -99,18 +170,16 @@ pub struct Covenant;
 #[contractimpl]
 impl Covenant {
     pub fn __constructor(env: Env, owner: Address, token: Address, rules: Rules) {
-        // A vault whose cap is zero could never hold anything; reject nonsense up front.
-        if rules.max_venue_bps == 0 || rules.max_venue_bps > BPS as u32 {
-            panic_err(&env, Error::BadRules);
-        }
-        if rules.max_util_bps > BPS as u32 {
-            panic_err(&env, Error::BadRules);
+        // Reject nonsense up front: a zero cap, a ceiling over 100%, a venue twice.
+        if let Err(e) = Self::validate(&rules) {
+            panic_err(&env, e);
         }
         let s = env.storage().instance();
         s.set(&Key::Owner, &owner);
         s.set(&Key::Token, &token);
         s.set(&Key::Rules, &rules);
         s.set(&Key::LastMove, &0u64);
+        Self::keep_alive(&env);
     }
 
     // -------------------------------------------------------- owner's powers
@@ -122,6 +191,8 @@ impl Covenant {
             return Err(Error::AmountNotPositive);
         }
         Self::token_client(&env).transfer(&owner, env.current_contract_address(), &amount);
+        Self::keep_alive(&env);
+        Deposited { amount }.publish(&env);
         Ok(())
     }
 
@@ -143,19 +214,27 @@ impl Covenant {
                     break;
                 }
                 let v = VenueClient::new(&env, &venue);
-                let held = v.balance(&me);
+                // A venue that cannot answer or cannot pay is skipped, not fatal:
+                // one illiquid pool must not lock the owner out of the others.
+                let held = match v.try_balance(&me) {
+                    Ok(Ok(h)) => h,
+                    _ => continue,
+                };
                 if held <= 0 {
                     continue;
                 }
                 let take = if held < missing { held } else { missing };
-                v.withdraw(&me, &take);
-                missing -= take;
+                if let Ok(Ok(())) = v.try_withdraw(&me, &take) {
+                    missing -= take;
+                }
             }
         }
         if missing > 0 {
             return Err(Error::InsufficientIdle);
         }
         token.transfer(&me, &owner, &amount);
+        Self::keep_alive(&env);
+        Withdrawn { amount }.publish(&env);
         Ok(())
     }
 
@@ -163,26 +242,44 @@ impl Covenant {
         Self::owner(env.clone()).require_auth();
         env.storage()
             .instance()
-            .set(&Key::Delegation, &Delegation { router, expires_at });
+            .set(&Key::Delegation, &Delegation { router: router.clone(), expires_at });
+        Self::keep_alive(&env);
+        Delegated { router, expires_at }.publish(&env);
         Ok(())
     }
 
     /// Kill the router's permission immediately.
     pub fn revoke(env: Env) -> Result<(), Error> {
         Self::owner(env.clone()).require_auth();
+        let had_router = env.storage().instance().has(&Key::Delegation);
         env.storage().instance().remove(&Key::Delegation);
+        Self::keep_alive(&env);
+        Revoked { had_router }.publish(&env);
         Ok(())
     }
 
     pub fn set_rules(env: Env, rules: Rules) -> Result<(), Error> {
         Self::owner(env.clone()).require_auth();
-        if rules.max_venue_bps == 0
-            || rules.max_venue_bps > BPS as u32
-            || rules.max_util_bps > BPS as u32
-        {
-            return Err(Error::BadRules);
+        Self::validate(&rules)?;
+        // A venue may leave the list only once it is empty. Money in a venue the
+        // vault no longer lists would be invisible to `total` and `withdraw`.
+        let me = env.current_contract_address();
+        for old in Self::rules(env.clone()).venues.iter() {
+            if !rules.venues.contains(&old) {
+                let held = VenueClient::new(&env, &old).try_balance(&me);
+                if !matches!(held, Ok(Ok(0))) {
+                    return Err(Error::VenueHasFunds);
+                }
+            }
         }
         env.storage().instance().set(&Key::Rules, &rules);
+        Self::keep_alive(&env);
+        RulesSet {
+            venues: rules.venues.len(),
+            max_venue_bps: rules.max_venue_bps,
+            max_util_bps: rules.max_util_bps,
+        }
+        .publish(&env);
         Ok(())
     }
 
@@ -213,6 +310,8 @@ impl Covenant {
         Self::authorise_pull(&env, &venue, amount);
         v.deposit(&me, &amount);
         Self::stamp(&env);
+        Self::keep_alive(&env);
+        Invested { venue, amount }.publish(&env);
         Ok(())
     }
 
@@ -229,6 +328,8 @@ impl Covenant {
             return Err(Error::InsufficientPosition);
         }
         v.withdraw(&me, &amount);
+        Self::keep_alive(&env);
+        Divested { venue, amount }.publish(&env);
         Ok(())
     }
 
@@ -267,6 +368,8 @@ impl Covenant {
         Self::authorise_pull(&env, &to, amount);
         dst.deposit(&me, &amount);
         Self::stamp(&env);
+        Self::keep_alive(&env);
+        Rebalanced { from, to, amount }.publish(&env);
         Ok(())
     }
 
@@ -382,6 +485,31 @@ impl Covenant {
                 sub_invocations: vec![env],
             }),
         ]);
+    }
+
+    /// Rules that could never be honoured, refused before they are stored.
+    fn validate(rules: &Rules) -> Result<(), Error> {
+        if rules.max_venue_bps == 0
+            || rules.max_venue_bps > BPS as u32
+            || rules.max_util_bps > BPS as u32
+        {
+            return Err(Error::BadRules);
+        }
+        // A venue named twice would be counted twice by `total`, inflating the cap.
+        for (i, a) in rules.venues.iter().enumerate() {
+            for b in rules.venues.iter().skip(i + 1) {
+                if a == b {
+                    return Err(Error::BadRules);
+                }
+            }
+        }
+        Ok(())
+    }
+
+    /// Keep the vault's own state on the ledger, so nobody has to restore it.
+    fn keep_alive(env: &Env) {
+        let to = KEEP_ALIVE.min(env.storage().max_ttl());
+        env.storage().instance().extend_ttl(to.saturating_sub(17_280).min(RENEW_BELOW), to);
     }
 
     fn stamp(env: &Env) {

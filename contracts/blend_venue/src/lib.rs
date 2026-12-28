@@ -106,7 +106,13 @@ pub trait BlendPool {
 enum Key {
     Pool,
     Asset,
+    /// bTokens supplied on behalf of one depositor. The pool sees one position,
+    /// the adapter's; this is how that position is split between depositors.
+    Share(Address),
 }
+
+/// About 31 days of 5-second ledgers, renewed on every write.
+const KEEP_ALIVE: u32 = 535_680;
 
 #[contracterror]
 #[derive(Copy, Clone, Debug, Eq, PartialEq, PartialOrd, Ord)]
@@ -151,7 +157,9 @@ impl BlendVenue {
         // Covenant authorised this transfer before calling us.
         token::Client::new(&env, &asset).transfer(&from, &me, &amount);
 
-        // The pool will pull from us, so authorise exactly that.
+        // The pool will pull from us, so authorise exactly that, and credit the
+        // depositor with exactly the bTokens the pool minted for it.
+        let before = Self::b_tokens(env.clone());
         Self::authorise_pool_pull(&env, &asset, &pool, amount);
         BlendPoolClient::new(&env, &pool).submit(
             &me,
@@ -162,20 +170,26 @@ impl BlendVenue {
                 Request { request_type: SUPPLY, address: asset, amount },
             ],
         );
+        let minted = Self::b_tokens(env.clone()) - before;
+        Self::set_share(&env, &from, Self::share(&env, &from) + minted);
         Ok(())
     }
 
     /// Withdraw `amount` of underlying from the pool and hand it to `owner`.
     pub fn withdraw(env: Env, owner: Address, amount: i128) -> Result<(), Error> {
+        // Only the depositor moves its own money. Covenant calls this directly,
+        // so its authorisation is implicit; anyone else's call is refused.
+        owner.require_auth();
         if amount <= 0 {
             return Err(Error::AmountNotPositive);
         }
         let me = env.current_contract_address();
-        if Self::balance(env.clone(), me.clone()) < amount {
+        if Self::balance(env.clone(), owner.clone()) < amount {
             return Err(Error::NotEnoughSupplied);
         }
         let asset = Self::asset(env.clone());
         let pool = Self::pool(env.clone());
+        let before = Self::b_tokens(env.clone());
 
         BlendPoolClient::new(&env, &pool).submit(
             &me,
@@ -186,20 +200,30 @@ impl BlendVenue {
                 Request { request_type: WITHDRAW, address: asset.clone(), amount },
             ],
         );
+        let burned = before - Self::b_tokens(env.clone());
+        let share = Self::share(&env, &owner);
+        if burned > share {
+            return Err(Error::NotEnoughSupplied);
+        }
+        Self::set_share(&env, &owner, share - burned);
         token::Client::new(&env, &asset).transfer(&me, &owner, &amount);
         Ok(())
     }
 
-    /// Underlying behind this adapter's supplied bTokens. `owner` is accepted
-    /// for the venue interface; a pool position belongs to the adapter itself.
+    /// Underlying behind `owner`'s share of the supplied bTokens, rounded down.
     pub fn balance(env: Env, owner: Address) -> i128 {
-        let _ = owner;
+        let share = Self::share(&env, &owner);
+        if share <= 0 {
+            return 0;
+        }
         let pool = Self::pool(env.clone());
-        let client = BlendPoolClient::new(&env, &pool);
-        let reserve = client.get_reserve(&Self::asset(env.clone()));
-        let positions = client.get_positions(&env.current_contract_address());
-        let b_tokens = positions.supply.get(reserve.config.index).unwrap_or(0);
-        b_tokens_to_underlying(b_tokens, reserve.data.b_rate)
+        let reserve = BlendPoolClient::new(&env, &pool).get_reserve(&Self::asset(env.clone()));
+        b_tokens_to_underlying(share, reserve.data.b_rate)
+    }
+
+    /// bTokens credited to one depositor.
+    pub fn share_of(env: Env, owner: Address) -> i128 {
+        Self::share(&env, &owner)
     }
 
     /// The reserve's supply rate, in basis points, from its own parameters.
@@ -252,6 +276,18 @@ impl BlendVenue {
         underlying_to_b_tokens(amount, r.data.b_rate)
     }
 
+    fn share(env: &Env, owner: &Address) -> i128 {
+        env.storage().persistent().get(&Key::Share(owner.clone())).unwrap_or(0)
+    }
+
+    fn set_share(env: &Env, owner: &Address, b: i128) {
+        let k = Key::Share(owner.clone());
+        env.storage().persistent().set(&k, &b);
+        let to = KEEP_ALIVE.min(env.storage().max_ttl());
+        env.storage().persistent().extend_ttl(&k, to - 17_280, to);
+        env.storage().instance().extend_ttl(to - 17_280, to);
+    }
+
     fn authorise_pool_pull(env: &Env, asset: &Address, pool: &Address, amount: i128) {
         let me = env.current_contract_address();
         env.authorize_as_current_contract(vec![
@@ -267,3 +303,6 @@ impl BlendVenue {
         ]);
     }
 }
+
+#[cfg(test)]
+mod test;

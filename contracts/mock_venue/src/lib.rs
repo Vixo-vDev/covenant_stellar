@@ -61,6 +61,8 @@ impl MockVenue {
     }
 
     pub fn withdraw(env: Env, owner: Address, amount: i128) -> Result<(), Error> {
+        // Only the depositor decides when its money leaves.
+        owner.require_auth();
         if amount <= 0 {
             return Err(Error::AmountNotPositive);
         }
@@ -95,3 +97,6 @@ impl MockVenue {
         token::Client::new(env, &t)
     }
 }
+
+#[cfg(test)]
+mod test;
