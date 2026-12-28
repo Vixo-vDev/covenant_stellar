@@ -232,7 +232,7 @@ export interface AppCopy {
     confirm: string;
   };
   standing: { short: (r: string, left: string) => string };
-  wallet: { needed: string; noAnswer: string };
+  wallet: { needed: string; noAnswer: string; noWallet: string };
 }
 
 const en: AppCopy = {
@@ -489,7 +489,7 @@ const en: AppCopy = {
     confirm: "Revoke",
   },
   standing: { short: (r, l) => `Router ${r} active · ${l} left` },
-  wallet: { needed: "Connect a wallet to sign this.", noAnswer: "The wallet did not answer. Unlock it and try again." },
+  wallet: { needed: "Connect a wallet to sign this.", noAnswer: "The wallet did not answer. Unlock it and try again.", noWallet: "There is no Stellar wallet ready in this browser. Install Freighter, switch it to Testnet, and try again." },
 };
 
 const es: AppCopy = {
@@ -746,7 +746,7 @@ const es: AppCopy = {
     confirm: "Revocar",
   },
   standing: { short: (r, l) => `Router ${r} activo · quedan ${l}` },
-  wallet: { needed: "Conecta una wallet para firmar esto.", noAnswer: "La wallet no respondió. Desbloquéala e intenta de nuevo." },
+  wallet: { needed: "Conecta una wallet para firmar esto.", noAnswer: "La wallet no respondió. Desbloquéala e intenta de nuevo.", noWallet: "No hay una wallet de Stellar lista en este navegador. Instala Freighter, cámbiala a Testnet e intenta de nuevo." },
 };
 
 export const APP_COPY: Record<Lang, AppCopy> = { en, es };

@@ -8,10 +8,13 @@ import { stroops } from "./format";
 /** How often the vault is re-read. Stellar closes a ledger about every 5s. */
 const POLL_MS = 6_000;
 
+/** Why connecting failed, so the page can say the true reason. */
+export type ConnectError = "noWallet" | "noAnswer";
+
 export interface Connection {
   address: Address | null;
   connecting: boolean;
-  error: string | null;
+  error: ConnectError | null;
   connect: () => void;
   disconnect: () => void;
 }
@@ -19,7 +22,7 @@ export interface Connection {
 export function useConnection(chain: Chain): Connection {
   const [address, setAddress] = useState<Address | null>(() => chain.connected());
   const [connecting, setConnecting] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<ConnectError | null>(null);
 
   const connect = useCallback(() => {
     setConnecting(true);
@@ -27,9 +30,14 @@ export function useConnection(chain: Chain): Connection {
     chain
       .connect()
       .then((a) => setAddress(a))
-      .catch(() =>
-        setError("The wallet did not answer. Check that it is unlocked, then connect again."),
-      )
+      .catch((e: unknown) => {
+        const message = e instanceof Error ? e.message : String(e);
+        // Closing the picker is a choice, not a failure.
+        if (/No wallet chosen/i.test(message)) return;
+        // No wallet at all, or the one picked is not installed here.
+        const missing = /No Stellar wallet is available|did not hand over an address|not installed|not available/i.test(message);
+        setError(missing ? "noWallet" : "noAnswer");
+      })
       .finally(() => setConnecting(false));
   }, [chain]);
 

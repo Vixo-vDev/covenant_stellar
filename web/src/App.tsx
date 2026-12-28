@@ -232,7 +232,7 @@ export function App({ chain, vault }: { chain: Chain; vault: Address }) {
         <ConnectModal
           t={t}
           busy={connection.connecting}
-          error={connection.error ? a.wallet.noAnswer : null}
+          error={connection.error ? a.wallet[connection.error] : null}
           onConnect={connection.connect}
           onClose={() => setConnecting(false)}
         />

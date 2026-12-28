@@ -34,6 +34,13 @@ export class WalletUnavailable extends Error {
   }
 }
 
+/**
+ * Wallets that live in the browser as an extension. The kit also lists web
+ * wallets (Albedo, xBull, HOT) that are always "available", so their presence
+ * says nothing about whether this browser has a Stellar wallet of its own.
+ */
+const EXTENSIONS = new Set(["freighter", "rabet", "lobstr", "hana", "klever"]);
+
 const REMEMBERED_ADDRESS = "covenant.wallet.address";
 const REMEMBERED_WALLET = "covenant.wallet.id";
 
@@ -126,12 +133,22 @@ export class WalletLink {
       );
     }
 
+    const hasExtension = wallets.some((w) => w.isAvailable && EXTENSIONS.has(w.id));
     const chosen = await new Promise<{ id: string; name: string }>((resolve, reject) => {
       kit
         .openModal({
           modalTitle: "Connect a wallet",
           onWalletSelected: resolve,
-          onClosed: () => reject(new WalletUnavailable("No wallet chosen.")),
+          // Closing the picker in a browser with no wallet of its own is the
+          // usual way to end up here, and the true reason is worth saying.
+          onClosed: () =>
+            reject(
+              new WalletUnavailable(
+                hasExtension
+                  ? "No wallet chosen."
+                  : "No Stellar wallet is available in this browser. Install Freighter, or open this page in a wallet browser, and try again.",
+              ),
+            ),
         })
         .catch(reject);
     });
