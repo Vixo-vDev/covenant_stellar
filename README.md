@@ -1,5 +1,7 @@
 # Covenant
 
+[![CI](https://github.com/Vixo-vDev/covenant_stellar/actions/workflows/ci.yml/badge.svg)](https://github.com/Vixo-vDev/covenant_stellar/actions/workflows/ci.yml)
+
 A router tried to move 40,001 of your 100,000 into a single pool.
 Your cap was 40%.
 
@@ -311,9 +313,9 @@ signed from a wallet, in English and Spanish.
 
 **Not done.** Nothing is audited. The `mock_venue` contracts pay no yield and exist only to
 drive the rules to their edges. Only XLM has been supplied to Blend; the other three
-reserves were read, not used. The interface's end-to-end tests run outside CI for now.
+reserves were read, not used.
 
-**Next.** Interface tests in CI, and a real-asset vault once the pools have room to exit.
+**Next.** A real-asset vault once the pools have room to exit.
 
 ## Licence
 
