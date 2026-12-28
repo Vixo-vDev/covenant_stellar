@@ -24,6 +24,9 @@ back. `npx tsc --noEmit` passes.
 
 Both deployed vaults, every field, in one call each.
 
+> Verified against the earlier testnet deployment (before 2026-12-27); the addresses
+> below are that deployment's. The current ones are in `TESTNET`, in `chain.ts`.
+
 **`CDYRQE…K5747UM` (mock venues)**, at ledger 6,464,146:
 
 | | |

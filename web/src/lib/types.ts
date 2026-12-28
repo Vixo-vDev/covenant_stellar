@@ -79,6 +79,7 @@ export const CONTRACT_ERRORS: Record<number, string> = {
   12: "InsufficientPosition",
   13: "SameVenue",
   14: "BadRules",
+  15: "VenueHasFunds",
 };
 
 export interface TxResult {

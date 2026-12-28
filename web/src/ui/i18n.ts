@@ -134,13 +134,13 @@ export interface Copy {
 }
 
 const RECEIPT_HASHES = {
-  raise: "636f30b074bcda19e19c9496e013096a15c5589038b6820eab5c4e179be77fdd",
-  blend: "cfe078ee17008e981b1909f561ddcad55271c2c104e385677337cb4934b91ac4",
-  cap: "9b88da9da0e891bd753e93057ca0edf1fd7aab63b6eba4e640d4fa5b1d37ff99",
-  move: "5cb0d24eed2683749e3941d134e0b59353eb36531db879e4ad32eed1abc57dad",
-  revoke: "4aa3008914d317683f999f08cb023e41ca2752316cc64ec4c93512fbc4c6ea67",
-  out: "173e49695bf3ab8ea3ec16d369d551272721a8212a236c14a9ba6b9108a58c71",
-  keeper: "9cef065277dca052468a4faa7a9ed45110cb81584daa4ea98e906729647ef8d1",
+  raise: "f1e45600326d47b099c3f0c4542dd7ee038a56e7c1d815a88d3032b095a84a1c",
+  blend: "5d561eb9464bf55bc59fd5d61d87270da0b6dce85891bf8316548fde8ea60596",
+  cap: "6cfaad5b6aeee66cb0237e0a3a379c9a1896a3735ade35214bd89315a4d41ebb",
+  move: "dd25f9c9ebf4ffb71916fbc4d674837e9114c39118033a50174047593b8f5174",
+  revoke: "3ec81d0151e5fdae21477bd3b89ece35aa827f4a0019a140d3fb2ca03f60ec1d",
+  out: "a871df7adc44f98f3cbdecb0502f14a76db6b596e278fe0f32c8367195c57022",
+  keeper: "1b317a3b33bdc31aa3764dab6e63f068938c7c5c707664e2b6cc54c8c910ec35",
 };
 
 export const REPO = "https://github.com/Vixo-vDev/covenant_stellar";
@@ -189,7 +189,7 @@ const en: Copy = {
   },
   trust: [
     { text: "Open source" },
-    { text: "43 tests · 14 attacks" },
+    { text: "82 tests · 17 attacks" },
     { text: "Your keys stay yours" },
     { text: "Not audited yet", honest: true },
   ],
@@ -302,7 +302,7 @@ const en: Copy = {
     moreNote: "Every answer here can be checked in the code.",
     code: "Read the contract",
     run: "Run it in 10 minutes",
-    foot: "MIT · 43 tests · 14 attacks refused",
+    foot: "MIT · 82 tests · 17 attacks refused",
     items: [
       { q: "Can the bot steal my money?", a: "No. It can only move funds between pools you approved. It can't withdraw." },
       { q: "What if Covenant disappears?", a: "Your withdrawal is a contract call. It works without us." },
@@ -385,7 +385,7 @@ const es: Copy = {
   },
   trust: [
     { text: "Código abierto" },
-    { text: "43 pruebas · 14 ataques" },
+    { text: "82 pruebas · 17 ataques" },
     { text: "Tus llaves son tuyas" },
     { text: "Sin auditar aún", honest: true },
   ],
@@ -498,7 +498,7 @@ const es: Copy = {
     moreNote: "Cada respuesta se puede comprobar en el código.",
     code: "Leer el contrato",
     run: "Córrelo en 10 minutos",
-    foot: "MIT · 43 pruebas · 14 ataques rechazados",
+    foot: "MIT · 82 pruebas · 17 ataques rechazados",
     items: [
       { q: "¿El bot puede robarme?", a: "No. Solo mueve fondos entre albercas que aprobaste. No puede retirar." },
       { q: "¿Y si Covenant desaparece?", a: "Tu retiro es una llamada al contrato. Funciona sin nosotros." },

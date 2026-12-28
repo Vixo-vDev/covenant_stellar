@@ -45,6 +45,7 @@ import {
   u64,
 } from "./chain/net";
 import { venueIdentity } from "./chain/venues";
+import { padResources } from "./chain/pad";
 import { WalletLink, WalletUnavailable, remembered } from "./chain/wallet";
 
 export { VENUE_DIRECTORY, venueIdentity } from "./chain/venues";
@@ -189,6 +190,7 @@ export function createChain(opts: ChainOptions = {}): Chain {
 
     let prepared: Transaction;
     try {
+      padResources(out.sim);
       prepared = rpc.assembleTransaction(out.tx, out.sim).build();
     } catch (e) {
       return { ok: false, message: `Could not prepare the transaction: ${messageOf(e)}` };
@@ -365,10 +367,10 @@ function authorizerOtherThan(
 /** The deployed testnet addresses this layer was written and verified against. */
 export const TESTNET = {
   /** Six venues, four of them live Blend reserves. What the interface opens on. */
-  vault: "CACQO4WQYZSHR5CWX5BVNUQ2PSDOG7RJDCEIRHKX3MO7FN7S2ENPOEUW",
-  vaultMock: "CDYRQE2LORK3KJMXDHD6WDTMUMRLDVPJ2QV6P36WRMII4LNIGK5747UM",
-  vaultBlend: "CB7GZE2XTA6BG6RQHRTX4O7V43RI32G2ECWCHIINRZFCU6Y4HBBTZBJ3",
-  blendAdapter: "CDA75EEWKZP7DDXP7A7BYO7OYXRQTMCXGT2BUWZPEOTFE7NNOUOV2FB2",
+  vault: "CCELBRGDOFWULXSGGURG6VIUVE3OTVHUJYUVMPVWOCFNUAFBUMFF4ZJE",
+  vaultMock: "CAKET6D4PQWXUMTIIBDI67VI4PFJAUM55OCQBBGO4TPLEX4RNM6BMOHG",
+  vaultBlend: "CAXQGTRHO3MF6ZKZAQFKNRANNY3ZDIE6A3GSNWCBVSXEB6CXY3EL5WYN",
+  blendAdapter: "CDQLAS4R3QKRJ7VUTJJXLE54RXR6ALBB5N2SNPAKMT3NEACKDIZJDSW6",
   xlm: "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
   owner: "GAYQ23O5EZOJZONPTIHKOZLR7HXMQ2FT3SRK3VUKKWETELDJNLKOJD57",
   rpcUrl: "https://soroban-testnet.stellar.org",

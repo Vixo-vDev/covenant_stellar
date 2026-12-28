@@ -16,20 +16,20 @@ import { CONTRACT_ERRORS } from "./types";
 
 const BPS = 10_000n;
 
-const VAULT: Address = "CDYRQE2LORK3KJMXDHD6WDTMUMRLDVPJ2QV6P36WRMII4LNIGK5747UM";
+const VAULT: Address = "CAKET6D4PQWXUMTIIBDI67VI4PFJAUM55OCQBBGO4TPLEX4RNM6BMOHG";
 const OWNER: Address = "GAYQ23O5EZOJZONPTIHKOZLR7HXMQ2FT3SRK3VUKKWETELDJNLKOJD57";
 const ROUTER: Address = "GCJGITX3HHSOLK4MZWYDHOLZ63HGLNQIPCG7JJ7IDYRUJIPSSKMDM7MO";
 /** The native XLM Stellar Asset Contract on testnet. */
 const TOKEN: Address = "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC";
 
 const V = {
-  instrumentA: "CCU4B7ZLIB3HVECR465SSY6Z7Q5GJ5KLUOZRQWWXYZD43VB6QRQD64IC",
-  instrumentB: "CAFNX4VBZ6QIAJ7US3NVFP475TEEOEZ7AJG2DAFF7FMRKBNVWEWG7EYU",
-  blendXlm: "CDA75EEWKZP7DDXP7A7BYO7OYXRQTMCXGT2BUWZPEOTFE7NNOUOV2FB2",
-  blendUsdc: "CB52PVF43P5YWDJEX2TD7RNC2J6MBQN3PM64TE4TZDDRL3KGYTH67HWX",
-  blendWeth: "CDX2PWBBGY72736YO53O5EVE4YWJRNYOJ2H2CO7KFARMLLJKKYL7EMNQ",
-  blendWbtc: "CDX3Z4VHBGK33GSYV64GUTCCYJORU7CLQRR6MWWQEFGTZLIZTALZHH4E",
-  unlisted: "CDXCH47RH27MJMV5GO3W7K7Z5QJQ7DJCJ56WJXIW7OHQTT6SVEWG2KRV",
+  instrumentA: "CCBGDMNA2G3GPC2EDFHRXJM2B7W5JJVEVXUHPQIHPKFEM3T4F7DJMPKU",
+  instrumentB: "CA5M7XHVPRBKF57UCYAMLUZG5AIHLO4RFZFD7UPEYWOSUTPPNJO7VEPW",
+  blendXlm: "CDQLAS4R3QKRJ7VUTJJXLE54RXR6ALBB5N2SNPAKMT3NEACKDIZJDSW6",
+  blendUsdc: "CACNGDU2NUUV47RQZQ4Q4F3AIQ6AIFOSMI4YQJRGMOTBD2WPS6YBKNDA",
+  blendWeth: "CBC2KYWCAZ5SC5LZWPKMOVC56GJENKTB4UEBM2R5Y2CP6JPRPJMMLJMZ",
+  blendWbtc: "CCR2HSF3BHYXH2VGMBHVBBOH7HMNRYJVRIPBRAHMAVB24CXKAL62XTEX",
+  unlisted: "CCLASQA2JVAKONU6BHR62PTQFMXIM3XBG636QOKMVAQ3K44NFOH4MX4R",
 } as const;
 
 const BASE_LEDGER = 6_463_232;
@@ -254,6 +254,15 @@ export const mockChain: Chain = {
     await sleep(900, 1500);
     if (rules.maxVenueBps === 0 || rules.maxVenueBps > 10_000 || rules.maxUtilBps > 10_000) {
       return fail(14, "The rules would leave the vault unable to hold anything.");
+    }
+    // As the contract: a venue listed twice would be counted twice.
+    if (new Set(rules.venues).size !== rules.venues.length) {
+      return fail(14, "A venue is listed twice.");
+    }
+    // As the contract: a venue leaves the list only once it is empty.
+    const orphaned = world.rules.venues.filter((v) => !rules.venues.includes(v) && (find(v)?.balance ?? 0n) > 0n);
+    if (orphaned.length > 0) {
+      return fail(15, "The new rules would drop a venue that still holds the vault's money.");
     }
     world.rules = { ...rules, venues: [...rules.venues] };
     return { ok: true, hash: hash() };
