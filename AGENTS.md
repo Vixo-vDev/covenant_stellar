@@ -10,7 +10,7 @@ cargo test
 ```
 
 48 tests across three contracts, seventeen of them attacks that must fail. No network, no
-toolchain beyond Rust. The keeper adds 24 (`cd keeper && npm test`) and the web 10
+toolchain beyond Rust. The keeper adds 24 (`cd keeper && npm test`) and the web 42
 (`cd web && npx vitest run src/test`).
 
 ```bash
@@ -69,6 +69,11 @@ cd web && npm install
 npm run dev                 # the live testnet vault; connect a wallet to sign
 VITE_MOCK=1 npm run dev     # a simulated vault in the browser, no wallet needed
 ```
+
+The assistant (bottom right) answers from the user guides in `web/public/docs`, in English
+or Spanish depending on how the question is written.
+Deployed on Vercel, `api/chat.ts` writes the answers with Gemini when `GEMINI_API_KEY` is
+set; locally, or without a key, it quotes the matching passage of the guide instead.
 
 ## Run the keeper
 

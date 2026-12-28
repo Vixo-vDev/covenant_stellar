@@ -233,6 +233,27 @@ export interface AppCopy {
   };
   standing: { short: (r: string, left: string) => string };
   wallet: { needed: string; noAnswer: string; noWallet: string };
+  assistant: {
+    open: string;
+    title: string;
+    sub: string;
+    greeting: string;
+    placeholder: string;
+    send: string;
+    close: string;
+    clear: string;
+    thinking: string;
+    suggestions: string[];
+    sources: string;
+    guides: string;
+    guideList: { title: string; file: string }[];
+    fromGuide: string;
+    error: string;
+    tooMany: string;
+    disclaimer: string;
+    you: string;
+    bot: string;
+  };
 }
 
 const en: AppCopy = {
@@ -490,6 +511,32 @@ const en: AppCopy = {
   },
   standing: { short: (r, l) => `Router ${r} active · ${l} left` },
   wallet: { needed: "Connect a wallet to sign this.", noAnswer: "The wallet did not answer. Unlock it and try again.", noWallet: "There is no Stellar wallet ready in this browser. Install Freighter, switch it to Testnet, and try again." },
+  assistant: {
+    open: "Ask the assistant",
+    title: "Covenant assistant",
+    sub: "Answers from the Covenant guides.",
+    greeting: "Hello. I can help you understand Covenant, set up a wallet and find your way around the demo. Where would you like to start?",
+    placeholder: "Type your question",
+    send: "Send",
+    close: "Close the assistant",
+    clear: "New conversation",
+    thinking: "Looking through the guides",
+    suggestions: ["What is Covenant?", "How do I create a wallet?", "What can I do in the demo?", "Can the bot take my money?"],
+    sources: "From",
+    guides: "The guides, as PDF",
+    guideList: [
+      { title: "What Covenant is", file: "covenant-01-what-is-covenant.pdf" },
+      { title: "Creating and preparing your wallet", file: "covenant-02-create-your-wallet.pdf" },
+      { title: "Using the demo", file: "covenant-03-using-the-demo.pdf" },
+      { title: "Common questions", file: "covenant-04-common-questions.pdf" },
+    ],
+    fromGuide: "Quoted from the guides; the assistant could not write an answer just now.",
+    error: "I could not answer just now. Please try again in a moment.",
+    tooMany: "Too many questions in a row. Please wait a few minutes.",
+    disclaimer: "Not financial advice. Never share your recovery phrase.",
+    you: "You",
+    bot: "Assistant",
+  },
 };
 
 const es: AppCopy = {
@@ -747,6 +794,32 @@ const es: AppCopy = {
   },
   standing: { short: (r, l) => `Router ${r} activo · quedan ${l}` },
   wallet: { needed: "Conecta una wallet para firmar esto.", noAnswer: "La wallet no respondió. Desbloquéala e intenta de nuevo.", noWallet: "No hay una wallet de Stellar lista en este navegador. Instala Freighter, cámbiala a Testnet e intenta de nuevo." },
+  assistant: {
+    open: "Preguntar al asistente",
+    title: "Asistente de Covenant",
+    sub: "Responde con las guías de Covenant.",
+    greeting: "Hola. Puedo ayudarle a entender Covenant, preparar su wallet y recorrer la demo. ¿Por dónde quiere empezar?",
+    placeholder: "Escriba su pregunta",
+    send: "Enviar",
+    close: "Cerrar el asistente",
+    clear: "Nueva conversación",
+    thinking: "Buscando en las guías",
+    suggestions: ["¿Qué es Covenant?", "¿Cómo creo mi wallet?", "¿Qué puedo hacer en la demo?", "¿El bot puede llevarse mi dinero?"],
+    sources: "Fuente",
+    guides: "Las guías en PDF",
+    guideList: [
+      { title: "Qué es Covenant", file: "covenant-01-que-es-covenant.pdf" },
+      { title: "Crear y preparar su wallet", file: "covenant-02-crear-tu-wallet.pdf" },
+      { title: "Cómo usar la demo", file: "covenant-03-como-usar-la-demo.pdf" },
+      { title: "Preguntas frecuentes", file: "covenant-04-preguntas-frecuentes.pdf" },
+    ],
+    fromGuide: "Tomado de las guías; el asistente no pudo redactar una respuesta en este momento.",
+    error: "No pude responder en este momento. Intente de nuevo en un momento.",
+    tooMany: "Demasiadas preguntas seguidas. Espere unos minutos.",
+    disclaimer: "No es asesoría financiera. Nunca comparta su frase de recuperación.",
+    you: "Usted",
+    bot: "Asistente",
+  },
 };
 
 export const APP_COPY: Record<Lang, AppCopy> = { en, es };

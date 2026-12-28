@@ -16,6 +16,7 @@ import { Home } from "./ui/pages/Home";
 import { Position } from "./ui/pages/Position";
 import { Venues, readStoredProbe } from "./ui/pages/Venues";
 import { useConnection, useVault, useVenueVerdicts } from "./ui/useVault";
+import { Assistant } from "./ui/components/Assistant";
 import { APP_COPY, LangContext, WalletContext, useA } from "./ui/app-copy";
 import { LiveCursor } from "./ui/cursor";
 import "./ui/styles.css";
@@ -227,6 +228,8 @@ export function App({ chain, vault }: { chain: Chain; vault: Address }) {
       </main>
 
       <SiteFooter t={t} explorer={chain.explorerContract(vault)} />
+
+      <Assistant />
 
       {connecting ? (
         <ConnectModal

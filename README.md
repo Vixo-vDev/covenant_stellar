@@ -30,6 +30,12 @@ npm run dev                  # against testnet: the vault below, real reads, rea
 VITE_MOCK=1 npm run dev      # a simulated vault in the browser: no wallet, no network
 ```
 
+An assistant in the corner answers newcomers' questions from four user guides, each in
+English and Spanish (PDF, in `web/public/docs`). It answers in the language the user writes
+in, from that language's guides, and keeps the last messages of the conversation as context.
+On Vercel it writes its answers with Gemini's free tier through `api/chat.ts`, with the key
+in the `GEMINI_API_KEY` environment variable; without a key it quotes the guides.
+
 Four pages: an overview with the receipts, your position, the venues the rules allow, and
 the covenant itself, where each rule is a control you drag and then sign. Every refusal
 the contract can return is explained in English and Spanish.
@@ -263,8 +269,8 @@ cd keeper && npm test            # the router bot
 cd web && npx vitest run src/test # the interface's copy and preview
 ```
 
-82 tests: 35 on the vault, 12 on the Blend adapter, 1 on the mock venue, 24 on the keeper,
-10 on the web.
+114 tests: 35 on the vault, 12 on the Blend adapter, 1 on the mock venue, 24 on the keeper,
+42 on the web (10 on the interface, 32 on the assistant).
 
 ## Two implementations, one set of numbers
 
@@ -311,7 +317,7 @@ Honest, because the hackathon scores what it can confirm and nothing else.
 **Done.** The vault with its six rules and two guarantees, the Blend adapter, the keeper's
 policy engine and its live read of the pool, three contracts deployed to testnet, a full
 legitimate run with transaction hashes, thirteen attacks refused by the deployed contract,
-82 passing tests across Rust and TypeScript, and the web app: the rules as controls,
+114 passing tests across Rust and TypeScript, and the web app: the rules as controls,
 signed from a wallet, in English and Spanish.
 
 **Not done.** Nothing is audited. The `mock_venue` contracts pay no yield and exist only to
