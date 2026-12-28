@@ -137,6 +137,8 @@ export interface AppCopy {
     sub: string;
     allow: string;
     allowValue: (n: number) => string;
+    joining: string;
+    leaving: string;
     cap: string;
     exit: string;
     gain: string;
@@ -392,6 +394,8 @@ const en: AppCopy = {
     sub: "The contract checks every one, on every move.",
     allow: "Allowed venues",
     allowValue: (n) => `${n}`,
+    joining: "joins when you sign",
+    leaving: "leaves when you sign",
     cap: "Cap per venue",
     exit: "Exit ceiling",
     gain: "Minimum gain",
@@ -647,6 +651,8 @@ const es: AppCopy = {
     sub: "El contrato revisa cada una, en cada movimiento.",
     allow: "Venues permitidos",
     allowValue: (n) => `${n}`,
+    joining: "entra al firmar",
+    leaving: "sale al firmar",
     cap: "Tope por venue",
     exit: "Techo de salida",
     gain: "Ganancia mínima",

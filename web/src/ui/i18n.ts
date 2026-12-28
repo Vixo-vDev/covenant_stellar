@@ -191,7 +191,6 @@ const en: Copy = {
     { text: "Open source" },
     { text: "82 tests · 17 attacks" },
     { text: "Your keys stay yours" },
-    { text: "Not audited yet", honest: true },
   ],
   preview: {
     eyebrow: "Right now",
@@ -387,7 +386,6 @@ const es: Copy = {
     { text: "Código abierto" },
     { text: "82 pruebas · 17 ataques" },
     { text: "Tus llaves son tuyas" },
-    { text: "Sin auditar aún", honest: true },
   ],
   preview: {
     eyebrow: "Ahora mismo",

@@ -20,7 +20,16 @@ const LABEL_H = 20;
 
 const pctText = (bpsValue: number) => `${(bpsValue / 100).toFixed(2).replace(/\.?0+$/, "")}%`;
 
-export function RuleField({ state, onReview }: { state: VaultState; onReview: (next: Rules) => void }) {
+export function RuleField({
+  state,
+  onReview,
+  onDraft,
+}: {
+  state: VaultState;
+  onReview: (next: Rules) => void;
+  /** The allowlist as the field has it now, signed or not. */
+  onDraft?: (venues: string[]) => void;
+}) {
   const a = useA();
   const f = a.rules.field;
   const lang = useLangCode();
@@ -41,6 +50,11 @@ export function RuleField({ state, onReview }: { state: VaultState; onReview: (n
     setNote(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [signedKey]);
+
+  useEffect(() => {
+    onDraft?.(list);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [list]);
 
   useEffect(() => {
     const el = plot.current;

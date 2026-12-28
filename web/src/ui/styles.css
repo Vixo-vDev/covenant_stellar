@@ -3683,6 +3683,9 @@ input[type="search"]:focus {
   color: var(--ink-3);
   border-style: dashed;
   background: transparent;
+}
+/* Only the name is struck through, never the "leaves when you sign" note. */
+.allowed li.is-off .al-name {
   text-decoration: line-through;
   text-decoration-color: var(--ink-3);
 }
@@ -3697,6 +3700,17 @@ input[type="search"]:focus {
 }
 .allowed li.is-off .al-mk {
   background: var(--l3);
+}
+.allowed li.is-pending {
+  border-color: var(--accent);
+  border-style: dashed;
+}
+.al-pending {
+  font-size: var(--t-meta);
+  font-weight: var(--w-regular);
+  color: var(--accent);
+  text-decoration: none;
+  display: inline-block;
 }
 .router-card {
   position: relative;

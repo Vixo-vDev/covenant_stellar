@@ -18,7 +18,10 @@ import { prefersReducedMotion } from "../motion";
 import { ArrowMark, BarMark, CapIcon, CheckMark, DepositIcon, ExitIcon, OutwardMark, RevokeIcon, WithdrawIcon } from "./Icons";
 
 const ICONS = [ExitIcon, DepositIcon, CapIcon, RevokeIcon, WithdrawIcon];
-const DWELL_MS = 3200;
+// How long a receipt rests at the front, and how long the glide to the next takes.
+const DWELL_MS = 2200;
+const GLIDE_S = 0.9;
+const ease = (p: number) => (p < 0.5 ? 4 * p * p * p : 1 - (-2 * p + 2) ** 3 / 2);
 const TILT = 14;
 
 export function ReceiptRing({ t }: { t: Copy }) {
@@ -82,6 +85,7 @@ export function ReceiptRing({ t }: { t: Copy }) {
     let last = performance.now();
     let visible = true;
     let dwell = 0;
+    let glide = { from: 0, to: NaN, t: 0 };
     const io = new IntersectionObserver(([e]) => (visible = !!e?.isIntersecting));
     if (wrap.current) io.observe(wrap.current);
     const tick = (now: number) => {
@@ -89,11 +93,15 @@ export function ReceiptRing({ t }: { t: Copy }) {
       last = now;
       if (visible) {
         if (target.current !== null) {
-          const d = target.current - angle.current;
-          angle.current += d * Math.min(1, dt * 9);
-          if (Math.abs(d) < 0.05) {
+          // A timed glide that eases in and out, restarted whenever the target moves.
+          if (glide.to !== target.current) glide = { from: angle.current, to: target.current, t: 0 };
+          glide.t += dt;
+          const p = Math.min(1, glide.t / GLIDE_S);
+          angle.current = glide.from + (glide.to - glide.from) * ease(p);
+          if (p >= 1) {
             angle.current = target.current;
             target.current = null;
+            glide.to = NaN;
           }
           dwell = 0;
         } else if (!held.current && !drag.current && !still) {

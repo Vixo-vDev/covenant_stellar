@@ -24,6 +24,7 @@ export function Covenant({ state, refresh }: { state: VaultState; refresh: () =>
   const root = useRef<HTMLDivElement | null>(null);
   const [open, setOpen] = useState<Open>(null);
   const [fieldNext, setFieldNext] = useState<Rules | null>(null);
+  const [draftVenues, setDraftVenues] = useState<string[] | null>(null);
   const sign = useSignRules(state, refresh);
   useReveal(root, []);
 
@@ -69,16 +70,17 @@ export function Covenant({ state, refresh }: { state: VaultState; refresh: () =>
           sign.begin();
           setFieldNext(next);
         }}
+        onDraft={setDraftVenues}
       />
 
       <section className="app-section" data-reveal>
         <div className="sec-row">
           <h2 className="display h-sec">
-            {r.allow} <span className="count">{rules.venues.length}</span>
+            {r.allow} <span className="count">{(draftVenues ?? rules.venues).length}</span>
           </h2>
           <Button onClick={() => setOpen("venues")}>{r.editVenues}</Button>
         </div>
-        <AllowedList state={state} />
+        <AllowedList state={state} draft={draftVenues} />
       </section>
 
       <section className="app-section" data-reveal>
@@ -133,19 +135,28 @@ export function Covenant({ state, refresh }: { state: VaultState; refresh: () =>
   );
 }
 
-function AllowedList({ state }: { state: VaultState }) {
+/**
+ * The allowlist as the rule field has it: a venue switched off there shows off
+ * here at once, marked as not signed yet, so the two never disagree.
+ */
+function AllowedList({ state, draft }: { state: VaultState; draft: string[] | null }) {
   const a = useA();
   const lang = useLangCode();
+  const shown = draft ?? state.rules.venues;
   return (
     <ul className="allowed">
       {state.venues.map((v) => {
-        const on = state.rules.venues.includes(v.address);
+        const on = shown.includes(v.address);
+        const signedOn = state.rules.venues.includes(v.address);
+        const pending = on !== signedOn;
+        const cls = [on ? "is-on" : "is-off", pending ? "is-pending" : ""].filter(Boolean).join(" ");
         return (
-          <li key={v.address} className={on ? "is-on" : "is-off"}>
+          <li key={v.address} className={cls}>
             <span className="al-mk" aria-hidden="true">
               {on ? <CheckMark size={12} /> : null}
             </span>
             <span className="al-name">{venueName(v.label, lang)}</span>
+            {pending ? <span className="al-pending">{on ? a.rules.joining : a.rules.leaving}</span> : null}
             <span className="sr-only">{on ? a.common.open : a.common.offList}</span>
           </li>
         );
