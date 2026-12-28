@@ -123,4 +123,10 @@ export interface Chain {
 
   explorerTx(hash: TxHash): string;
   explorerContract(address: Address): string;
+
+  /**
+   * True when writes are simulated in the browser (the design preview). Their
+   * hashes exist on no network, so the interface must not link them.
+   */
+  readonly preview?: boolean;
 }

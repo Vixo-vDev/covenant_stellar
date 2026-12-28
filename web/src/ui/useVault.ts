@@ -160,6 +160,7 @@ export function useVenueVerdicts(
           signed: false,
           verdict: result.ok ? "allowed" : "refused",
           title: `${result.ok ? "Would allow" : "Would refuse"} ${stroops(amount)} XLM into ${venue.label}`,
+          probe: { amount: stroops(amount), venue: venue.label },
           detail: result.ok
             ? "Every rule in the covenant is satisfied for this amount."
             : `${rule ? `${RULE_NAME[rule]}. ` : ""}${refusal?.says ?? result.message ?? ""}`,

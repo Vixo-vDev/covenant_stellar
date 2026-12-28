@@ -22,6 +22,8 @@ export interface Entry {
   errorName?: string;
   hash?: string;
   verdict: Verdict;
+  /** A simulated probe: rendered from these fields in the reader's language. */
+  probe?: { amount: string; venue: string };
 }
 
 const LIMIT = 120;

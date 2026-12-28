@@ -1,64 +1,80 @@
-/** Hand-drawn marks. Stroked, 16px, currentColor; no icon package. */
+/**
+ * Every icon in the interface, from Phosphor (MIT). Two weights only:
+ * `bold` for small inline marks that sit next to text, `duotone` for the
+ * larger feature icons, where the soft second tone carries the style.
+ * Always decorative here: the text beside an icon says what it means.
+ */
+
+import {
+  ArrowLineDown,
+  ArrowLineUp,
+  ArrowRight,
+  ArrowUpRight,
+  CalendarX,
+  ChartPieSlice,
+  Check,
+  CheckCircle,
+  Clock,
+  Code,
+  DoorOpen,
+  Gauge,
+  Hourglass,
+  Key,
+  Lightning,
+  List,
+  ListChecks,
+  MagnifyingGlass,
+  Prohibit,
+  Robot,
+  ShieldCheck,
+  TestTube,
+  TrendUp,
+  Wallet,
+  Warning,
+  X,
+} from "@phosphor-icons/react";
+import type { Icon as PhIcon } from "@phosphor-icons/react";
 
 interface IconProps {
   size?: number;
 }
 
-function frame(size: number) {
-  return {
-    width: size,
-    height: size,
-    viewBox: "0 0 16 16",
-    fill: "none",
-    stroke: "currentColor",
-    strokeWidth: 1.6,
-    strokeLinecap: "round" as const,
-    strokeLinejoin: "round" as const,
-    "aria-hidden": true,
-    focusable: false,
+const mark = (I: PhIcon, fallback: number) =>
+  function Mark({ size = fallback }: IconProps) {
+    return <I size={size} weight="bold" aria-hidden focusable={false} />;
   };
-}
 
-export function CheckMark({ size = 14 }: IconProps) {
-  return (
-    <svg {...frame(size)} className="verdict-mark">
-      <path d="M2.5 8.5 6 12l7.5-8" />
-    </svg>
-  );
-}
+const feature = (I: PhIcon, fallback: number) =>
+  function Feature({ size = fallback }: IconProps) {
+    return <I size={size} weight="duotone" aria-hidden focusable={false} />;
+  };
 
-export function BarMark({ size = 14 }: IconProps) {
-  return (
-    <svg {...frame(size)} className="verdict-mark">
-      <circle cx="8" cy="8" r="6" />
-      <path d="M4.2 11.8 11.8 4.2" />
-    </svg>
-  );
-}
+/* Inline marks. */
+export const CheckMark = mark(Check, 14);
+export const BarMark = mark(Prohibit, 14);
+export const CloseMark = mark(X, 16);
+export const OutwardMark = mark(ArrowUpRight, 12);
+export const ClockMark = mark(Clock, 14);
+export const ArrowMark = mark(ArrowRight, 16);
+export const SearchMark = mark(MagnifyingGlass, 16);
+export const MenuMark = mark(List, 18);
 
-export function CloseMark({ size = 16 }: IconProps) {
-  return (
-    <svg {...frame(size)}>
-      <path d="M3.5 3.5l9 9M12.5 3.5l-9 9" />
-    </svg>
-  );
-}
-
-export function OutwardMark({ size = 12 }: IconProps) {
-  return (
-    <svg {...frame(size)} style={{ transform: "translateY(1px)" }}>
-      <path d="M6 3h7v7" />
-      <path d="M13 3 6.5 9.5" />
-      <path d="M10 13H3V6" />
-    </svg>
-  );
-}
-
-export function ClockMark({ size = 14 }: IconProps) {
-  return (
-    <svg {...frame(size)} className="verdict-mark">
-      <circle cx="8" cy="8" r="6" />
-      <path d="M8 4.5V8l2.5 1.5" />
-    </svg>
-  );
-}
+/* Feature icons. */
+export const AllowIcon = feature(ListChecks, 22);
+export const CapIcon = feature(ChartPieSlice, 22);
+export const ExitIcon = feature(DoorOpen, 22);
+export const GainIcon = feature(TrendUp, 22);
+export const CooldownIcon = feature(Hourglass, 22);
+export const ExpiryIcon = feature(CalendarX, 22);
+export const WalletIcon = feature(Wallet, 22);
+export const DepositIcon = feature(ArrowLineDown, 22);
+export const WithdrawIcon = feature(ArrowLineUp, 22);
+export const RouterIcon = feature(Robot, 22);
+export const ShieldIcon = feature(ShieldCheck, 22);
+export const RevokeIcon = feature(Lightning, 22);
+export const CodeIcon = feature(Code, 20);
+export const TestIcon = feature(TestTube, 20);
+export const KeyIcon = feature(Key, 20);
+export const CautionIcon = feature(Warning, 20);
+export const OkIcon = feature(CheckCircle, 20);
+export const GaugeIcon = feature(Gauge, 22);

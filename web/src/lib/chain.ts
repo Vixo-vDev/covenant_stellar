@@ -302,7 +302,8 @@ export function createChain(opts: ChainOptions = {}): Chain {
       simulateMove(vault, "rebalance", [addr(from), addr(to), i128(amount)]),
 
     explorerTx: (hash) => `${explorerRoot(network)}/tx/${hash}`,
-    explorerContract: (contract) => `${explorerRoot(network)}/contract/${contract}`,
+    // Accounts (G…) and contracts (C…) live under different paths.
+    explorerContract: (address) => `${explorerRoot(network)}/${address.startsWith("G") ? "account" : "contract"}/${address}`,
   };
 }
 

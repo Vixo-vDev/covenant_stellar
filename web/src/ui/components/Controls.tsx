@@ -19,6 +19,7 @@ export function Button({
     variant === "danger" ? "btn-danger" : "",
     variant === "quiet" ? "btn-quiet" : "",
     small ? "btn-small" : "",
+    rest.className ?? "",
   ]
     .filter(Boolean)
     .join(" ");
@@ -80,7 +81,7 @@ export interface ValidatedField {
     ref: React.RefObject<HTMLInputElement | null>;
     onChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
     onBlur: () => void;
-    onFocus: () => void;
+
     "aria-invalid": boolean | undefined;
     "aria-describedby": string;
   };
@@ -136,7 +137,6 @@ export function useValidatedField(
         touched.current = true;
         setError(validate(value));
       },
-      onFocus: () => setError(null),
       "aria-invalid": error ? true : undefined,
       "aria-describedby": error ? `${id}-error` : `${id}-hint`,
     },

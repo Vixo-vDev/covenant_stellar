@@ -11,6 +11,11 @@
   },
   "dependencies": {
     "@creit.tech/stellar-wallets-kit": "^1.7.0",
+    "@fontsource-variable/bricolage-grotesque": "^6.0.0",
+    "@fontsource-variable/manrope": "^6.0.0",
+    "@fontsource/ibm-plex-mono": "^6.0.0",
+    "@fontsource/instrument-serif": "^6.0.0",
+    "@phosphor-icons/react": "^2.1.10",
     "@stellar/stellar-sdk": "^14.0.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"

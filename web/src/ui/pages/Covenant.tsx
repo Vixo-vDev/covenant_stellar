@@ -1,267 +1,211 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { Rules, TxResult, VaultState } from "../../lib/types";
 import { useChain } from "../chain-context";
-import { AddressLink, Ledger, Percent, Points, TxLink } from "../components/Figures";
+import { AddressLink } from "../components/Figures";
 import { Button, Field, useValidatedField } from "../components/Controls";
-import { ConfirmDialog } from "../components/Overlay";
+import { Modal, TxProgress } from "../components/Overlay";
 import { RevokeButton } from "../components/Revoke";
+import { RuleField } from "../components/RuleField";
+import { AllowIcon, CapIcon, CheckMark, CooldownIcon, ExitIcon, GainIcon, RouterIcon } from "../components/Icons";
+import { useA, useLangCode, useWallet, venueName } from "../app-copy";
 import * as journal from "../journal";
-import { bps, ledgerNumber, ledgersAsDuration, stroops, truncateAddress } from "../format";
-import { concentrationCap, cooldownLeft, delegationLedgersLeft, delegationLive } from "../rules";
+import { bps, bpsPoints, ledgerNumber, ledgersAsDuration, stroops, truncateAddress } from "../format";
+import { concentrationCap, delegationLedgersLeft, delegationLive } from "../rules";
+import { useReveal } from "../motion";
 
-const SECTIONS = [
-  { id: "terms", label: "The covenant" },
-  { id: "venues", label: "Venues you allow" },
-  { id: "limits", label: "Limits" },
-  { id: "router", label: "Standing permission" },
-] as const;
+type Open = "limits" | "venues" | "router" | null;
 
-/** Kept outside the component so switching pages does not discard a half-made edit. */
-const draft: { limits: LimitsDraft | null } = { limits: null };
+/** 4000 → "40%", 9050 → "90.5%": a tile shows the number, not the padding. */
+const pct = (v: number) => `${(v / 100).toFixed(2).replace(/\.?0+$/, "")}%`;
 
-interface LimitsDraft {
-  cap: string;
-  ceiling: string;
-  gain: string;
-  interval: string;
-}
+export function Covenant({ state, refresh }: { state: VaultState; refresh: () => void }) {
+  const a = useA();
+  const r = a.rules;
+  const root = useRef<HTMLDivElement | null>(null);
+  const [open, setOpen] = useState<Open>(null);
+  const [fieldNext, setFieldNext] = useState<Rules | null>(null);
+  const sign = useSignRules(state, refresh);
+  useReveal(root, []);
 
-export function Covenant({
-  state,
-  refresh,
-}: {
-  state: VaultState;
-  refresh: () => void;
-}) {
-  const [active, setActive] = useState<string>("terms");
+  const { rules } = state;
+  const left = delegationLedgersLeft(state);
+  const live = delegationLive(state);
 
-  useEffect(() => {
-    const headings = SECTIONS.map((s) => document.getElementById(s.id)).filter(
-      (el): el is HTMLElement => el !== null,
-    );
-    const observer = new IntersectionObserver(
-      (items) => {
-        const visible = items.filter((i) => i.isIntersecting);
-        if (visible[0]) setActive(visible[0].target.id);
-      },
-      { rootMargin: "-120px 0px -60% 0px" },
-    );
-    for (const h of headings) observer.observe(h);
-    return () => observer.disconnect();
-  }, []);
+  const tiles: { label: string; value: string; unit?: string; glyph: number }[] = [
+    { label: r.cap, value: pct(rules.maxVenueBps), unit: `${stroops(concentrationCap(state)).split(".")[0]} XLM`, glyph: 1 },
+    { label: r.exit, value: pct(rules.maxUtilBps), glyph: 2 },
+    { label: r.gain, value: (rules.minGainBps / 100).toFixed(2).replace(/\.?0+$/, ""), unit: r.gainUnit, glyph: 3 },
+    { label: r.gap, value: String(rules.minInterval), unit: r.gapUnit(ledgersAsDuration(rules.minInterval)), glyph: 4 },
+  ];
 
   return (
-    <div className="page">
-      <header className="page-head">
-        <div className="page-head-text">
-          <h1>Covenant</h1>
-          <p>
-            The rules this vault enforces. Only the owner can change them, and the contract
-            re-checks every one of them on every move a router makes.
-          </p>
-        </div>
+    <div className="page app-page" ref={root}>
+      <header className="app-head" data-reveal>
+        <h1 className="display">{r.title}</h1>
+        <p className="app-sub">{r.sub}</p>
       </header>
 
-      <div className="settings-layout">
-        <nav className="settings-nav" aria-label="Covenant sections">
-          {SECTIONS.map((s) => (
-            <button
-              type="button"
-              key={s.id}
-              aria-current={active === s.id ? "true" : undefined}
-              onClick={() => {
-                const target = document.getElementById(s.id);
-                const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-                target?.scrollIntoView({ behavior: still ? "auto" : "smooth", block: "start" });
-                target?.focus({ preventScroll: true });
-              }}
-            >
-              {s.label}
-            </button>
-          ))}
-        </nav>
-
-        <div>
-          <Terms state={state} />
-          <Allowlist state={state} refresh={refresh} />
-          <Limits state={state} refresh={refresh} />
-          <Router state={state} refresh={refresh} />
-        </div>
+      <section className="rule-tiles">
+        {tiles.map((t, i) => (
+          <div key={t.label} className="rule-tile spot" data-reveal style={{ "--i": i } as React.CSSProperties}>
+            <span className="glyph" aria-hidden="true">
+              {GLYPHS[t.glyph]}
+            </span>
+            <span className="stat-label">{t.label}</span>
+            <span className="rt-big">{t.value}</span>
+            {t.unit ? <span className="rt-unit">{t.unit}</span> : null}
+          </div>
+        ))}
+      </section>
+      <div className="section-actions" data-reveal>
+        <Button variant="primary" onClick={() => setOpen("limits")}>
+          {r.editLimits}
+        </Button>
       </div>
+
+      <RuleField
+        state={state}
+        onReview={(next) => {
+          sign.begin();
+          setFieldNext(next);
+        }}
+      />
+
+      <section className="app-section" data-reveal>
+        <div className="sec-row">
+          <h2 className="display h-sec">
+            {r.allow} <span className="count">{rules.venues.length}</span>
+          </h2>
+          <Button onClick={() => setOpen("venues")}>{r.editVenues}</Button>
+        </div>
+        <AllowedList state={state} />
+      </section>
+
+      <section className="app-section" data-reveal>
+        <div className="sec-row">
+          <h2 className="display h-sec">{r.router}</h2>
+          <Button onClick={() => setOpen("router")}>{state.delegation ? r.changeRouter : r.delegate}</Button>
+        </div>
+        {state.delegation ? (
+          <div className={live ? "router-card spot is-live" : "router-card spot"}>
+            <div className="rc-col">
+              <span className="stat-label">{r.router}</span>
+              <AddressLink address={state.delegation.router} head={6} tail={4} label={r.router} />
+            </div>
+            <div className="rc-col">
+              <span className="stat-label">{r.expiry}</span>
+              <span className="rc-val">{live && left !== null ? r.expiryIn(ledgersAsDuration(left)) : r.expired}</span>
+              <small className="num">#{ledgerNumber(state.delegation.expiresAt)}</small>
+            </div>
+            <div className="rc-col">
+              <span className="stat-label">{r.lastMove}</span>
+              <span className="rc-val">{state.lastMove === 0 ? r.never : r.ago(state.ledger - state.lastMove)}</span>
+            </div>
+            {live ? (
+              <div className="rc-act">
+                <RevokeButton state={state} refresh={refresh} />
+              </div>
+            ) : null}
+          </div>
+        ) : (
+          <div className="router-card">
+            <p>{r.routerNone}</p>
+          </div>
+        )}
+      </section>
+
+      {fieldNext ? (
+        <ReviewRules
+          current={sign.before}
+          next={fieldNext}
+          busy={sign.busy}
+          result={sign.result}
+          backLabel={r.field.back}
+          onBack={() => setFieldNext(null)}
+          onConfirm={() => sign.commit(fieldNext)}
+          onClose={() => setFieldNext(null)}
+        />
+      ) : null}
+      {open === "limits" ? <LimitsModal state={state} refresh={refresh} onClose={() => setOpen(null)} /> : null}
+      {open === "venues" ? <VenuesModal state={state} refresh={refresh} onClose={() => setOpen(null)} /> : null}
+      {open === "router" ? <RouterModal state={state} refresh={refresh} onClose={() => setOpen(null)} /> : null}
     </div>
   );
 }
 
-function Terms({ state }: { state: VaultState }) {
-  const { rules } = state;
-  const left = delegationLedgersLeft(state);
-  const cooldown = cooldownLeft(state);
-
+function AllowedList({ state }: { state: VaultState }) {
+  const a = useA();
+  const lang = useLangCode();
   return (
-    <section className="section" style={{ marginTop: 0 }}>
-      <div className="section-head">
-        <h2 id="terms" tabIndex={-1}>The covenant, as it stands</h2>
-        <p>
-          Six sentences, each one a check inside the contract. A move that fails any of them
-          reverts, and the money does not leave the vault.
-        </p>
-      </div>
-      <div className="panel panel-pad">
-        <dl className="kv terms">
-          <dt>Only these venues, ever</dt>
-          <dd>
-            {rules.venues.length} addresses, written into the contract. Anything else is refused on
-            sight.
-          </dd>
-
-          <dt>Never more than this in one venue</dt>
-          <dd>
-            <Percent value={rules.maxVenueBps} /> of the vault, which is {stroops(concentrationCap(state))}{" "}
-            XLM at today&rsquo;s total.
-          </dd>
-
-          <dt>Never a venue you could not leave</dt>
-          <dd>
-            Refuse any venue <Percent value={rules.maxUtilBps} /> drawn or worse, whatever it pays.
-          </dd>
-
-          <dt>Not for a trivial gain</dt>
-          <dd>
-            A move between venues must earn at least <Points value={rules.minGainBps} /> more,
-            measured by the contract from the venues themselves.
-          </dd>
-
-          <dt>Not more often than this</dt>
-          <dd>
-            {rules.minInterval} ledgers between moves, about {ledgersAsDuration(rules.minInterval)}.{" "}
-            {cooldown > 0
-              ? `${cooldown} still to run.`
-              : state.lastMove === 0
-                ? "No move has been made yet."
-                : `Last move was ${state.ledger - state.lastMove} ledgers ago.`}
-          </dd>
-
-          <dt>And not after this ledger</dt>
-          <dd>
-            {state.delegation ? (
-              <>
-                Ledger <Ledger value={state.delegation.expiresAt} />
-                {left !== null && left >= 0
-                  ? `, which is ${left} ledgers away, about ${ledgersAsDuration(left)}.`
-                  : ". That ledger has passed, so the permission is already dead."}
-              </>
-            ) : (
-              "No permission is outstanding. Only the owner can move this money."
-            )}
-          </dd>
-        </dl>
-      </div>
-    </section>
+    <ul className="allowed">
+      {state.venues.map((v) => {
+        const on = state.rules.venues.includes(v.address);
+        return (
+          <li key={v.address} className={on ? "is-on" : "is-off"}>
+            <span className="al-mk" aria-hidden="true">
+              {on ? <CheckMark size={12} /> : null}
+            </span>
+            <span className="al-name">{venueName(v.label, lang)}</span>
+            <span className="sr-only">{on ? a.common.open : a.common.offList}</span>
+          </li>
+        );
+      })}
+    </ul>
   );
 }
 
-function Allowlist({ state, refresh }: { state: VaultState; refresh: () => void }) {
+/* ------------------------------------------------------------ signing */
+
+/**
+ * Signs a new set of rules. Keeps the rules as they were when review opened:
+ * after signing the vault refreshes, and the review must still show what
+ * changed, not "nothing to change".
+ */
+function useSignRules(state: VaultState, refresh: () => void) {
+  const a = useA();
+  const r = a.rules;
   const chain = useChain();
-  const [selected, setSelected] = useState<string[]>(state.rules.venues);
+  const wallet = useWallet();
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<TxResult | null>(null);
-  const chainVenues = state.rules.venues.join(",");
+  const [before, setBefore] = useState<Rules>(state.rules);
 
-  useEffect(() => {
-    setSelected(state.rules.venues);
-    // Re-sync whenever the chain's own list changes under us.
-  }, [chainVenues]); // eslint-disable-line react-hooks/exhaustive-deps
+  const begin = () => {
+    setResult(null);
+    setBefore(state.rules);
+  };
 
-  const dirty = selected.join(",") !== chainVenues;
-  const orphaned = state.venues.filter((v) => v.balance > 0n && !selected.includes(v.address));
-
-  function save() {
+  const commit = (next: Rules) => {
+    if (!wallet.address) {
+      wallet.requestConnect();
+      return;
+    }
     setBusy(true);
     setResult(null);
     chain
-      .setRules(state.vault, { ...state.rules, venues: selected })
-      .then((r) => {
-        setResult(r);
+      .setRules(state.vault, next)
+      .then((res) => {
+        setResult(res);
         journal.record({
           ledger: state.ledger,
           signed: true,
-          verdict: r.ok ? "settled" : "failed",
-          title: `Set the allowlist to ${selected.length} ${selected.length === 1 ? "venue" : "venues"}`,
-          detail: r.ok ? undefined : r.message,
-          errorCode: r.errorCode,
-          errorName: r.errorName,
-          hash: r.hash,
+          verdict: res.ok ? "settled" : "failed",
+          title: `${r.limitsModal}: ${bps(next.maxVenueBps)} · ${bps(next.maxUtilBps)} · ${bpsPoints(next.minGainBps)} · ${next.minInterval}`,
+          detail: res.ok ? undefined : res.message,
+          errorCode: res.errorCode,
+          errorName: res.errorName,
+          hash: res.hash,
         });
-        if (r.ok) refresh();
+        if (res.ok) refresh();
       })
-      .catch(() =>
-        setResult({ ok: false, message: "The change was not sent. Check the wallet, then try again." }),
-      )
+      .catch(() => setResult({ ok: false, message: a.tx.notSent }))
       .finally(() => setBusy(false));
-  }
+  };
 
-  return (
-    <section className="section">
-      <div className="section-head">
-        <h2 id="venues" tabIndex={-1}>Venues you allow</h2>
-        <p>
-          A venue off this list cannot hold a single stroop of this vault, whatever it pays and
-          whoever proposes it.
-        </p>
-      </div>
-      <ul className="allowlist">
-        {state.venues.map((v) => {
-          const checked = selected.includes(v.address);
-          return (
-            <li key={v.address}>
-              <input
-                type="checkbox"
-                id={`allow-${v.address}`}
-                checked={checked}
-                onChange={(e) =>
-                  setSelected((prev) =>
-                    e.target.checked ? [...prev, v.address] : prev.filter((a) => a !== v.address),
-                  )
-                }
-              />
-              <label htmlFor={`allow-${v.address}`} className="grow">
-                {v.label}
-                <span className="row-sub">
-                  {v.balance > 0n
-                    ? `Holds ${stroops(v.balance)} XLM`
-                    : v.real
-                      ? "Reads a live pool, holds nothing yet"
-                      : "A test instrument, holds nothing yet"}
-                </span>
-              </label>
-              <span className="col-pad">
-                <AddressLink address={v.address} label={v.label} />
-              </span>
-            </li>
-          );
-        })}
-      </ul>
-
-      {orphaned.length > 0 ? (
-        <div className="notice notice-refuse" style={{ marginTop: "var(--s-3)" }} role="alert">
-          {orphaned.map((v) => v.label).join(" and ")}{" "}
-          {orphaned.length === 1 ? "holds" : "hold"} money and would come off the list. Withdrawal
-          unwinds venues in allowlist order, so funds in a venue that is no longer listed stay where
-          they are. Take the money out first.
-        </div>
-      ) : null}
-
-      <div className="form-actions">
-        <Button variant="primary" busy={busy} onClick={save}>
-          Save the allowlist
-        </Button>
-        <Button onClick={() => setSelected(state.rules.venues)}>Discard changes</Button>
-        {dirty ? <span className="updating">{selected.length} selected, not yet saved.</span> : null}
-      </div>
-      <Receipt result={result} subject="allowlist" />
-    </section>
-  );
+  return { busy, result, before, begin, commit };
 }
+
+/* ------------------------------------------------------------- limits */
 
 function percentToBps(raw: string): number | null {
   const t = raw.trim().replace(/%$/, "");
@@ -270,448 +214,390 @@ function percentToBps(raw: string): number | null {
   return Number.isFinite(value) ? value : null;
 }
 
-function bpsToPercentInput(v: number): string {
-  return (v / 100).toFixed(2);
-}
+const toPct = (v: number) => (v / 100).toFixed(2);
 
-function Limits({ state, refresh }: { state: VaultState; refresh: () => void }) {
-  const chain = useChain();
-  const [busy, setBusy] = useState(false);
-  const [result, setResult] = useState<TxResult | null>(null);
-  const [confirming, setConfirming] = useState<Rules | null>(null);
+function LimitsModal({ state, refresh, onClose }: { state: VaultState; refresh: () => void; onClose: () => void }) {
+  const a = useA();
+  const r = a.rules;
+  const [step, setStep] = useState<"edit" | "review">("edit");
+  const [next, setNext] = useState<Rules | null>(null);
+  const sign = useSignRules(state, refresh);
 
-  const fromChain: LimitsDraft = useMemo(
-    () => ({
-      cap: bpsToPercentInput(state.rules.maxVenueBps),
-      ceiling: bpsToPercentInput(state.rules.maxUtilBps),
-      gain: String(state.rules.minGainBps),
-      interval: String(state.rules.minInterval),
-    }),
-    [state.rules.maxVenueBps, state.rules.maxUtilBps, state.rules.minGainBps, state.rules.minInterval],
-  );
-
-  const start = draft.limits ?? fromChain;
-
-  const cap = useValidatedField(start.cap, (raw) => {
+  const cap = useValidatedField(toPct(state.rules.maxVenueBps), (raw) => {
     const v = percentToBps(raw);
-    if (v === null) return "Enter a share of the vault as a percentage, such as 40.00";
-    if (v === 0) return "A cap of zero would leave the vault unable to hold anything";
-    if (v > 10_000) return "A cap cannot exceed 100.00% of the vault";
+    if (v === null) return r.errs.cap;
+    if (v === 0) return r.errs.capZero;
+    if (v > 10_000) return r.errs.capMax;
     return null;
   });
-  const ceiling = useValidatedField(start.ceiling, (raw) => {
+  const exit = useValidatedField(toPct(state.rules.maxUtilBps), (raw) => {
     const v = percentToBps(raw);
-    if (v === null) return "Enter a utilisation ceiling as a percentage, such as 90.00";
-    if (v > 10_000) return "A ceiling cannot exceed 100.00%";
+    if (v === null) return r.errs.exit;
+    if (v > 10_000) return r.errs.exitMax;
     return null;
   });
-  const gain = useValidatedField(start.gain, (raw) => {
-    if (!/^\d{1,5}$/.test(raw.trim())) return "Enter the minimum gain in basis points, such as 150";
-    return null;
-  });
-  const interval = useValidatedField(start.interval, (raw) => {
-    if (!/^\d{1,7}$/.test(raw.trim())) return "Enter a number of ledgers, such as 12";
-    return null;
-  });
+  const gain = useValidatedField(String(state.rules.minGainBps), (raw) => (/^\d{1,5}$/.test(raw.trim()) ? null : r.errs.gain));
+  const gap = useValidatedField(String(state.rules.minInterval), (raw) => (/^\d{1,7}$/.test(raw.trim()) ? null : r.errs.gap));
 
-  const current: LimitsDraft = {
-    cap: cap.value,
-    ceiling: ceiling.value,
-    gain: gain.value,
-    interval: interval.value,
-  };
-  const dirty =
-    current.cap !== fromChain.cap ||
-    current.ceiling !== fromChain.ceiling ||
-    current.gain !== fromChain.gain ||
-    current.interval !== fromChain.interval;
-
-  useEffect(() => {
-    draft.limits = dirty ? { ...current } : null;
-  }, [dirty, current.cap, current.ceiling, current.gain, current.interval]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  function proposed(): Rules | null {
-    const errors = [cap.check(), ceiling.check(), gain.check(), interval.check()];
-    const firstBad = [cap, ceiling, gain, interval].find((_, i) => errors[i]);
-    if (firstBad) {
-      firstBad.ref.current?.focus();
-      firstBad.ref.current?.scrollIntoView({ block: "center" });
-      return null;
-    }
-    return {
-      venues: state.rules.venues,
-      maxVenueBps: percentToBps(cap.value)!,
-      maxUtilBps: percentToBps(ceiling.value)!,
-      minGainBps: Number(gain.value.trim()),
-      minInterval: Number(interval.value.trim()),
-    };
-  }
-
-  function loosenings(next: Rules): string[] {
-    const out: string[] = [];
-    if (next.maxVenueBps > state.rules.maxVenueBps) {
-      out.push(
-        `the single-venue cap from ${bps(state.rules.maxVenueBps)} to ${bps(next.maxVenueBps)}`,
-      );
-    }
-    if (next.maxUtilBps > state.rules.maxUtilBps) {
-      out.push(`the exit ceiling from ${bps(state.rules.maxUtilBps)} to ${bps(next.maxUtilBps)}`);
-    }
-    if (next.minGainBps < state.rules.minGainBps) {
-      out.push(`the minimum gain from ${state.rules.minGainBps} bps to ${next.minGainBps} bps`);
-    }
-    if (next.minInterval < state.rules.minInterval) {
-      out.push(
-        `the gap between moves from ${state.rules.minInterval} ledgers to ${next.minInterval}`,
-      );
-    }
-    return out;
-  }
-
-  function submit() {
-    const next = proposed();
-    if (!next) return;
-    if (loosenings(next).length > 0) {
-      setConfirming(next);
+  function review() {
+    const fields = [cap, exit, gain, gap];
+    const errs = fields.map((f) => f.check());
+    const bad = fields.find((_, i) => errs[i]);
+    if (bad) {
+      bad.ref.current?.focus();
       return;
     }
-    commit(next);
+    setNext({
+      venues: state.rules.venues,
+      maxVenueBps: percentToBps(cap.value)!,
+      maxUtilBps: percentToBps(exit.value)!,
+      minGainBps: Number(gain.value.trim()),
+      minInterval: Number(gap.value.trim()),
+    });
+    sign.begin();
+    setStep("review");
   }
 
-  function commit(next: Rules) {
+  if (step === "review" && next) {
+    return (
+      <ReviewRules
+        current={sign.before}
+        next={next}
+        busy={sign.busy}
+        result={sign.result}
+        onBack={() => setStep("edit")}
+        onConfirm={() => sign.commit(next)}
+        onClose={onClose}
+      />
+    );
+  }
+
+  return (
+    <Modal title={r.limitsModal} onClose={onClose} icon={GLYPHS[1]}>
+      <div className="field-grid">
+        <Field label={r.fields.cap} htmlFor={cap.id} error={cap.error} hint={r.fields.capHint(stroops(concentrationCap(state)).split(".")[0]!)}>
+          <input {...cap.inputProps} className="num-input" inputMode="decimal" autoComplete="off" />
+        </Field>
+        <Field label={r.fields.exit} htmlFor={exit.id} error={exit.error} hint={r.fields.exitHint}>
+          <input {...exit.inputProps} className="num-input" inputMode="decimal" autoComplete="off" />
+        </Field>
+        <Field label={r.fields.gain} htmlFor={gain.id} error={gain.error} hint={r.fields.gainHint}>
+          <input {...gain.inputProps} className="num-input" inputMode="numeric" autoComplete="off" />
+        </Field>
+        <Field label={r.fields.gap} htmlFor={gap.id} error={gap.error} hint={r.fields.gapHint(ledgersAsDuration(Number(gap.value.trim()) || 0))}>
+          <input {...gap.inputProps} className="num-input" inputMode="numeric" autoComplete="off" />
+        </Field>
+      </div>
+      <div className="form-actions">
+        <Button variant="primary" onClick={review}>
+          {r.next} →
+        </Button>
+        <Button onClick={onClose}>{a.common.cancel}</Button>
+      </div>
+    </Modal>
+  );
+}
+
+/**
+ * The last look before a rule change is signed: every limit, now and after.
+ * A loosening is marked in amber, because it is the one change that widens
+ * what a router may do.
+ */
+function ReviewRules({
+  current,
+  next,
+  busy,
+  result,
+  onBack,
+  onConfirm,
+  onClose,
+  backLabel,
+}: {
+  current: Rules;
+  next: Rules;
+  busy: boolean;
+  result: TxResult | null;
+  onBack: () => void;
+  onConfirm: () => void;
+  onClose: () => void;
+  backLabel?: string;
+}) {
+  const a = useA();
+  const r = a.rules;
+  const rows = [
+    { label: r.labels.cap, was: bps(current.maxVenueBps), now: bps(next.maxVenueBps), looser: next.maxVenueBps > current.maxVenueBps },
+    { label: r.labels.exit, was: bps(current.maxUtilBps), now: bps(next.maxUtilBps), looser: next.maxUtilBps > current.maxUtilBps },
+    { label: r.labels.gain, was: bpsPoints(current.minGainBps), now: bpsPoints(next.minGainBps), looser: next.minGainBps < current.minGainBps },
+    { label: r.labels.gap, was: String(current.minInterval), now: String(next.minInterval), looser: next.minInterval < current.minInterval },
+  ].map((x) => ({ ...x, isChanged: x.was !== x.now }));
+  // The allowlist: shown as a count, compared as a set, so a swap still counts.
+  const added = next.venues.filter((v) => !current.venues.includes(v));
+  const dropped = current.venues.filter((v) => !next.venues.includes(v));
+  rows.push({
+    label: r.labels.venues,
+    was: String(current.venues.length),
+    now: String(next.venues.length),
+    looser: added.length > 0,
+    isChanged: added.length + dropped.length > 0,
+  });
+  const changed = rows.filter((x) => x.isChanged);
+  const loosens = changed.some((x) => x.looser);
+  const done = !!result?.ok;
+
+  return (
+    <Modal wide icon={GLYPHS[1]} title={changed.length ? r.reviewN(changed.length) : r.nothingToChange} description={r.reviewNote} onClose={onClose}>
+      <div className="diff">
+        {rows.map((x) => {
+          const isChanged = x.isChanged;
+          return (
+            <div key={x.label} className={["diff-row", isChanged ? "changed" : "", isChanged && x.looser ? "looser" : ""].filter(Boolean).join(" ")}>
+              <span>{x.label}</span>
+              <span className="was">{x.was}</span>
+              <span className="arrow-glyph" aria-hidden="true">
+                →
+              </span>
+              <span className="now">{x.now}</span>
+            </div>
+          );
+        })}
+      </div>
+
+      {changed.length ? (
+        <p className={loosens ? "assure caution" : "assure"}>{loosens ? r.looser : r.tighter}</p>
+      ) : null}
+
+      <TxProgress busy={busy} result={result} />
+
+      <div className="form-actions">
+        {done ? (
+          <Button variant="primary" onClick={onClose}>
+            {a.common.done}
+          </Button>
+        ) : (
+          <>
+            <Button variant={loosens ? "danger" : "primary"} busy={busy} disabled={changed.length === 0} onClick={onConfirm}>
+              {loosens ? r.loosen : r.sign}
+            </Button>
+            <Button onClick={onBack}>← {backLabel ?? r.limitsModal}</Button>
+          </>
+        )}
+      </div>
+    </Modal>
+  );
+}
+
+/* ------------------------------------------------------------- venues */
+
+function VenuesModal({ state, refresh, onClose }: { state: VaultState; refresh: () => void; onClose: () => void }) {
+  const a = useA();
+  const r = a.rules;
+  const lang = useLangCode();
+  const chain = useChain();
+  const [selected, setSelected] = useState<string[]>(state.rules.venues);
+  const [busy, setBusy] = useState(false);
+  const [result, setResult] = useState<TxResult | null>(null);
+
+  useEffect(() => {
+    setSelected(state.rules.venues);
+  }, [state.rules.venues.join(",")]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const wallet = useWallet();
+  const orphaned = state.venues.filter((v) => v.balance > 0n && !selected.includes(v.address));
+  const dirty = selected.slice().sort().join(",") !== state.rules.venues.slice().sort().join(",");
+
+  function save() {
+    if (!wallet.address) {
+      wallet.requestConnect();
+      return;
+    }
     setBusy(true);
     setResult(null);
-    setConfirming(null);
     chain
-      .setRules(state.vault, next)
-      .then((r) => {
-        setResult(r);
+      .setRules(state.vault, { ...state.rules, venues: selected })
+      .then((res) => {
+        setResult(res);
         journal.record({
           ledger: state.ledger,
           signed: true,
-          verdict: r.ok ? "settled" : "failed",
-          title: `Set the limits: cap ${bps(next.maxVenueBps)}, exit ceiling ${bps(next.maxUtilBps)}, gain ${next.minGainBps} bps, gap ${next.minInterval} ledgers`,
-          detail: r.ok ? undefined : r.message,
-          errorCode: r.errorCode,
-          errorName: r.errorName,
-          hash: r.hash,
+          verdict: res.ok ? "settled" : "failed",
+          title: `${r.venuesModal}: ${selected.length}`,
+          detail: res.ok ? undefined : res.message,
+          errorCode: res.errorCode,
+          errorName: res.errorName,
+          hash: res.hash,
         });
-        if (r.ok) {
-          draft.limits = null;
-          refresh();
-        }
+        if (res.ok) refresh();
       })
-      .catch(() =>
-        setResult({ ok: false, message: "The change was not sent. Check the wallet, then try again." }),
-      )
+      .catch(() => setResult({ ok: false, message: a.tx.notSent }))
       .finally(() => setBusy(false));
   }
 
   return (
-    <section className="section">
-      <div className="section-head">
-        <h2 id="limits" tabIndex={-1}>Limits</h2>
-        <p>
-          Four numbers. Raising a cap or a ceiling widens what a router may do with your money, so
-          that change is confirmed by name before it is signed.
+    <Modal title={r.venuesModal} description={r.selected(selected.length)} onClose={onClose} icon={GLYPHS[0]}>
+      {result?.ok ? null : (
+      <ul className="pick">
+        {state.venues.map((v) => {
+          const checked = selected.includes(v.address);
+          const id = `allow-${v.address}`;
+          return (
+            <li key={v.address}>
+              <input
+                type="checkbox"
+                id={id}
+                checked={checked}
+                onChange={(e) => setSelected((prev) => (e.target.checked ? [...prev, v.address] : prev.filter((x) => x !== v.address)))}
+              />
+              <label htmlFor={id}>
+                <span>{venueName(v.label, lang)}</span>
+                <small>{v.balance > 0n ? r.holds(stroops(v.balance)) : v.real ? a.common.live : a.common.test}</small>
+              </label>
+            </li>
+          );
+        })}
+      </ul>
+      )}
+      {!result?.ok && orphaned.length ? (
+        <p className="assure caution" role="alert">
+          {r.orphan(orphaned.map((v) => venueName(v.label, lang)).join(", "))}
         </p>
-      </div>
-      <div className="panel panel-pad">
-        <div className="field-row" style={{ alignItems: "flex-start" }}>
-          <Field
-            narrow
-            label="Most in one venue"
-            htmlFor={cap.id}
-            error={cap.error}
-            hint={`Today that is ${stroops(concentrationCap(state))} XLM.`}
-          >
-            <input {...cap.inputProps} className="num-input" inputMode="decimal" autoComplete="off" placeholder="40.00" />
-          </Field>
-          <Field
-            narrow
-            label="Refuse a venue drawn past"
-            htmlFor={ceiling.id}
-            error={ceiling.error}
-            hint="The exit rule. Blend's own pool ceiling is 95.00%."
-          >
-            <input
-              {...ceiling.inputProps}
-              className="num-input"
-              inputMode="decimal"
-              autoComplete="off"
-              placeholder="90.00"
-            />
-          </Field>
-        </div>
-        <div className="field-row" style={{ alignItems: "flex-start", marginTop: "var(--s-4)" }}>
-          <Field
-            narrow
-            label="Least gain worth a move"
-            htmlFor={gain.id}
-            error={gain.error}
-            hint="In basis points. 150 is 1.5 points of extra yield."
-          >
-            <input {...gain.inputProps} className="num-input" inputMode="numeric" autoComplete="off" placeholder="150" />
-          </Field>
-          <Field
-            narrow
-            label="Ledgers between moves"
-            htmlFor={interval.id}
-            error={interval.error}
-            hint={`${interval.value.trim() === "" ? "12" : interval.value} ledgers is about ${ledgersAsDuration(Number(interval.value.trim()) || 0)}.`}
-          >
-            <input
-              {...interval.inputProps}
-              className="num-input"
-              inputMode="numeric"
-              autoComplete="off"
-              placeholder="12"
-            />
-          </Field>
-        </div>
-
-        <div className="form-actions">
-          <Button variant="primary" busy={busy} onClick={submit}>
-            Save the limits
-          </Button>
-          <Button
-            onClick={() => {
-              cap.reset(fromChain.cap);
-              ceiling.reset(fromChain.ceiling);
-              gain.reset(fromChain.gain);
-              interval.reset(fromChain.interval);
-              draft.limits = null;
-            }}
-          >
-            Discard changes
-          </Button>
-          {dirty ? <span className="updating">Edited, not yet signed.</span> : null}
-        </div>
-        <Receipt result={result} subject="limits" />
-      </div>
-
-      {confirming ? (
-        <ConfirmDialog
-          title="Loosen your own covenant?"
-          body={
-            <>
-              <p>
-                This widens what a router may do with your money: {loosenings(confirming).join("; ")}
-                .
-              </p>
-              <p style={{ marginTop: "var(--s-3)" }}>
-                The contract will enforce the new line from the next move onward. Venues that are
-                refused today may be open after this.
-              </p>
-            </>
-          }
-          confirmLabel="Loosen the covenant"
-          busy={busy}
-          onConfirm={() => commit(confirming)}
-          onCancel={() => setConfirming(null)}
-        />
       ) : null}
-    </section>
+      <TxProgress busy={busy} result={result} />
+      <div className="form-actions">
+        {result?.ok ? (
+          <Button variant="primary" onClick={onClose}>
+            {a.common.done}
+          </Button>
+        ) : (
+          <>
+            <Button variant="primary" busy={busy} disabled={!dirty || orphaned.length > 0} onClick={save}>
+              {r.save}
+            </Button>
+            <Button onClick={onClose}>{a.common.cancel}</Button>
+          </>
+        )}
+      </div>
+    </Modal>
   );
 }
 
-const EXPIRY_PRESETS = [
-  { label: "One hour, about 720 ledgers", ledgers: 720 },
-  { label: "One day, about 17,280 ledgers", ledgers: 17_280 },
-  { label: "One week, about 120,960 ledgers", ledgers: 120_960 },
-] as const;
+/* ------------------------------------------------------------- router */
 
-function Router({ state, refresh }: { state: VaultState; refresh: () => void }) {
+function RouterModal({ state, refresh, onClose }: { state: VaultState; refresh: () => void; onClose: () => void }) {
+  const a = useA();
+  const r = a.rules;
   const chain = useChain();
-  const [busy, setBusy] = useState<"delegate" | "revoke" | null>(null);
+  const presets = useMemo(
+    () => [
+      { label: r.presets.hour, ledgers: 720 },
+      { label: r.presets.day, ledgers: 17_280 },
+      { label: r.presets.week, ledgers: 120_960 },
+    ],
+    [r],
+  );
+  const [preset, setPreset] = useState(17_280);
+  // Named once, when the dialog opens: after a first delegation succeeds the
+  // vault has a router, and the title must not change under the reader.
+  const [title] = useState(state.delegation ? r.changeRouter : r.delegate);
+  const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<TxResult | null>(null);
-  const [preset, setPreset] = useState<number>(EXPIRY_PRESETS[1].ledgers);
-
-  const live = delegationLive(state);
-  const left = delegationLedgersLeft(state);
-
   const router = useValidatedField("", (raw) => {
     const t = raw.trim();
-    if (t === "") return "Enter the router's address, starting with G or C";
-    if (!/^[GC][A-Z2-7]{55}$/.test(t)) {
-      return "A Stellar address is 56 characters, starting with G for an account or C for a contract";
-    }
+    if (t === "") return r.errs.router;
+    if (!/^[GC][A-Z2-7]{55}$/.test(t)) return r.errs.routerFormat;
     return null;
   });
+
+  const wallet = useWallet();
 
   function delegate() {
     if (router.check()) {
       router.ref.current?.focus();
       return;
     }
+    if (!wallet.address) {
+      wallet.requestConnect();
+      return;
+    }
     const address = router.value.trim();
     const expiresAt = state.ledger + preset;
-    setBusy("delegate");
+    setBusy(true);
     setResult(null);
     chain
       .delegate(state.vault, address, expiresAt)
-      .then((r) => {
-        setResult(r);
+      .then((res) => {
+        setResult(res);
         journal.record({
           ledger: state.ledger,
           signed: true,
-          verdict: r.ok ? "settled" : "failed",
-          title: `Delegated ${truncateAddress(address, 6, 4)} until ledger ${ledgerNumber(expiresAt)}`,
-          detail: r.ok ? undefined : r.message,
-          errorCode: r.errorCode,
-          errorName: r.errorName,
-          hash: r.hash,
+          verdict: res.ok ? "settled" : "failed",
+          title: `${r.router}: ${truncateAddress(address, 6, 4)} → #${ledgerNumber(expiresAt)}`,
+          detail: res.ok ? undefined : res.message,
+          errorCode: res.errorCode,
+          errorName: res.errorName,
+          hash: res.hash,
         });
-        if (r.ok) {
-          router.reset("");
-          refresh();
-        }
+        if (res.ok) refresh();
       })
-      .catch(() =>
-        setResult({ ok: false, message: "The delegation was not sent. Check the wallet, then try again." }),
-      )
-      .finally(() => setBusy(null));
+      .catch(() => setResult({ ok: false, message: a.tx.notSent }))
+      .finally(() => setBusy(false));
   }
 
   return (
-    <section className="section">
-      <div className="section-head">
-        <h2 id="router" tabIndex={-1}>Standing permission</h2>
-        <p>
-          A router may propose moves within the covenant. It can never withdraw, never change a
-          rule, and never reach a venue you did not allow.
-        </p>
+    <Modal title={title} onClose={onClose} icon={GLYPHS[5]}>
+      {result?.ok ? null : (
+        <>
+      <Field label={r.fields.router} htmlFor={router.id} error={router.error} hint={r.fields.routerHint}>
+        <input
+          {...router.inputProps}
+          className="num-input"
+          autoComplete="off"
+          spellCheck={false}
+          placeholder="G…"
+          onKeyDown={(e) => {
+            if (e.key === "Enter") {
+              e.preventDefault();
+              delegate();
+            }
+          }}
+        />
+      </Field>
+      <div className="field">
+        <span className="field-label">{r.fields.expiry}</span>
+        <div className="seg" role="radiogroup" aria-label={r.fields.expiry}>
+          {presets.map((p) => (
+            <button key={p.ledgers} type="button" role="radio" aria-checked={preset === p.ledgers} onClick={() => setPreset(p.ledgers)}>
+              {p.label}
+            </button>
+          ))}
+        </div>
+        <p className="field-hint num">#{ledgerNumber(state.ledger + preset)}</p>
       </div>
-
-      {state.delegation ? (
-        <div className={live ? "danger-zone" : "panel panel-pad"}>
-          <dl className="kv">
-            <dt>Router</dt>
-            <dd>
-              <AddressLink address={state.delegation.router} head={8} tail={6} label="Router" />
-            </dd>
-            <dt>Runs until</dt>
-            <dd>
-              ledger <Ledger value={state.delegation.expiresAt} />
-              {left !== null && left >= 0 ? (
-                <>, {left} ledgers away, about {ledgersAsDuration(left)}</>
-              ) : (
-                ", already lapsed"
-              )}
-            </dd>
-            <dt>Last move</dt>
-            <dd>
-              {state.lastMove === 0 ? (
-                "none yet"
-              ) : (
-                <>
-                  ledger <Ledger value={state.lastMove} />, {state.ledger - state.lastMove} ledgers
-                  ago
-                </>
-              )}
-            </dd>
-          </dl>
-          {live ? (
-            <div className="form-actions">
-              <RevokeButton state={state} refresh={refresh} onResult={setResult} />
-              <span className="updating">
-                One call, effective on the next instruction it tries. Nothing can block it.
-              </span>
-            </div>
-          ) : (
-            <p className="field-hint" style={{ marginTop: "var(--s-3)" }}>
-              This permission has lapsed on its own. The router can make no move.
-            </p>
-          )}
-        </div>
-      ) : (
-        <div className="panel panel-pad">
-          <h3>No router holds a permission</h3>
-          <p className="field-hint" style={{ marginTop: "var(--s-1)" }}>
-            Only the owner can move this money. Delegate below to let a router work inside the
-            covenant.
-          </p>
-        </div>
+        </>
       )}
-
-      <div className="panel panel-pad" style={{ marginTop: "var(--s-4)" }}>
-        <h3>{state.delegation ? "Replace the router" : "Delegate a router"}</h3>
-        <div style={{ marginTop: "var(--s-4)" }}>
-          <Field
-            label="Router address"
-            htmlFor={router.id}
-            error={router.error}
-            hint="An account (G…) or a contract (C…). It is checked against this address on every call."
-          >
-            <input
-              {...router.inputProps}
-              className="num-input"
-              autoComplete="off"
-              spellCheck={false}
-              placeholder="GAOZBFJ…IMKN"
-            />
-          </Field>
-          <Field
-            label="Permission lapses after"
-            htmlFor="expiry-preset"
-            hint={`Ledger ${ledgerNumber(state.ledger + preset)}, counting from the ledger now. The contract stops obeying the router at that point whether or not you remember.`}
-          >
-            <select
-              id="expiry-preset"
-              value={preset}
-              onChange={(e) => setPreset(Number(e.target.value))}
-            >
-              {EXPIRY_PRESETS.map((p) => (
-                <option key={p.ledgers} value={p.ledgers}>
-                  {p.label}
-                </option>
-              ))}
-            </select>
-          </Field>
-          <div className="form-actions">
-            <Button variant="primary" busy={busy === "delegate"} onClick={delegate}>
-              {state.delegation ? "Replace the router" : "Delegate the router"}
+      <TxProgress busy={busy} result={result} />
+      <div className="form-actions">
+        {result?.ok ? (
+          <Button variant="primary" onClick={onClose}>
+            {a.common.done}
+          </Button>
+        ) : (
+          <>
+            <Button variant="primary" busy={busy} onClick={delegate}>
+              {r.sign}
             </Button>
-          </div>
-        </div>
-        <Receipt result={result} subject="permission" />
+            <Button onClick={onClose}>{a.common.cancel}</Button>
+          </>
+        )}
       </div>
-
-    </section>
+    </Modal>
   );
 }
 
-function Receipt({ result, subject }: { result: TxResult | null; subject: string }) {
-  if (!result) return null;
-  return (
-    <div
-      className={result.ok ? "notice notice-done" : "notice notice-refuse"}
-      role="status"
-      style={{ marginTop: "var(--s-4)" }}
-    >
-      {result.ok ? (
-        <>
-          The {subject} is set on chain.
-          {result.hash ? (
-            <>
-              {" "}
-              <TxLink hash={result.hash} />
-            </>
-          ) : null}
-        </>
-      ) : (
-        <>
-          The {subject} was not changed. {result.message ?? "Try again in a moment."}
-          {result.errorName ? (
-            <>
-              {" "}
-              <span className="code-tag">
-                Error(Contract, #{result.errorCode}) {result.errorName}
-              </span>
-            </>
-          ) : null}
-        </>
-      )}
-    </div>
-  );
-}
+const GLYPHS = [
+  <AllowIcon key="a" />,
+  <CapIcon key="b" />,
+  <ExitIcon key="c" />,
+  <GainIcon key="d" />,
+  <CooldownIcon key="e" />,
+  <RouterIcon key="f" />,
+];

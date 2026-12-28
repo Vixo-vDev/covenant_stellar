@@ -28,7 +28,8 @@ export function splitStroops(v: bigint): Split {
 /** "1,000.0000000" — full precision, for copying and for prose. */
 export function stroops(v: bigint): string {
   const s = splitStroops(v);
-  return `${s.sign}${s.int}.${s.frac}`;
+  const frac = s.frac.replace(/0+$/, "");
+  return frac ? `${s.sign}${s.int}.${frac}` : `${s.sign}${s.int}`;
 }
 
 function groupDigits(digits: string): string {
@@ -51,8 +52,19 @@ export function bps(v: number): string {
 }
 
 /** "150 bps" — for rule thresholds, where the unit is the point. */
+/** Basis points read as percentage points: 150 → "1.5 pts". */
 export function bpsPoints(v: number): string {
-  return `${groupDigits(String(v))} bps`;
+  const pts = v / 100;
+  const shown = Number.isInteger(pts) ? String(pts) : pts.toFixed(2).replace(/0+$/, "").replace(/\.$/, "");
+  return `${groupDigits(shown.split(".")[0]!)}${shown.includes(".") ? "." + shown.split(".")[1] : ""} pts`;
+}
+
+/** Why a typed amount is not an amount: "format" (not a number) or "decimals". */
+export function amountProblem(input: string): "format" | "decimals" | null {
+  const t = input.trim().replace(/,/g, "");
+  if (t === "" || !/^\d*(\.\d*)?$/.test(t)) return "format";
+  const frac = t.split(".")[1] ?? "";
+  return frac.length > Number(DECIMALS) ? "decimals" : null;
 }
 
 /** Parse a typed decimal amount into stroops. Null when it is not a number. */

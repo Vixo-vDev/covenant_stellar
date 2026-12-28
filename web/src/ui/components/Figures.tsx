@@ -1,5 +1,6 @@
 import type { Refusal } from "../../lib/types";
 import { useChain } from "../chain-context";
+import { useA } from "../app-copy";
 import { bps, bpsPoints, ledgerNumber, ledgersAsDuration, splitStroops, stroops, truncateAddress } from "../format";
 import { RULE_NAME } from "../rules";
 import { BarMark, CheckMark, ClockMark, OutwardMark } from "./Icons";
@@ -61,6 +62,15 @@ export function AddressLink({
 
 export function TxLink({ hash }: { hash: string }) {
   const chain = useChain();
+  const a = useA();
+  if (chain.preview) {
+    // A simulated write: the hash exists on no network, so there is nothing to open.
+    return (
+      <span className="num tx-sim" title={a.tx.simulatedLong}>
+        {truncateAddress(hash, 8, 4)} <span className="tx-sim-tag">{a.tx.simulated}</span>
+      </span>
+    );
+  }
   return (
     <a
       className="num"

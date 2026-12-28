@@ -3,8 +3,10 @@ import type { TxResult, VaultState } from "../../lib/types";
 import { useChain } from "../chain-context";
 import { truncateAddress } from "../format";
 import * as journal from "../journal";
+import { useA, useWallet } from "../app-copy";
 import { Button } from "./Controls";
-import { ConfirmDialog } from "./Overlay";
+import { Modal, TxProgress } from "./Overlay";
+import { RevokeIcon } from "./Icons";
 
 /**
  * One control, used by the standing band and by the covenant page, so the two
@@ -23,12 +25,23 @@ export function RevokeButton({
   small?: boolean;
 }) {
   const chain = useChain();
+  const a = useA();
+  const wallet = useWallet();
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
-  const router = state.delegation?.router ?? "";
+  const [result, setResult] = useState<TxResult | null>(null);
+  // Frozen when the dialog opens: after revoking, the vault refreshes and the
+  // title must still name the router that was revoked.
+  const [router, setRouter] = useState(state.delegation?.router ?? "");
 
   function revoke() {
+    if (!wallet.address) {
+      setConfirming(false);
+      wallet.requestConnect();
+      return;
+    }
     setBusy(true);
+    setResult(null);
     chain
       .revoke(state.vault)
       .then((r) => {
@@ -36,52 +49,56 @@ export function RevokeButton({
           ledger: state.ledger,
           signed: true,
           verdict: r.ok ? "settled" : "failed",
-          title: `Revoked the permission held by ${truncateAddress(router, 6, 4)}`,
-          detail: r.ok ? "Effective on the next instruction the router tries." : r.message,
+          title: `${a.revoke.button}: ${truncateAddress(router, 6, 4)}`,
+          detail: r.ok ? undefined : r.message,
           errorCode: r.errorCode,
           errorName: r.errorName,
           hash: r.hash,
         });
+        setResult(r);
         onResult?.(r);
-        setConfirming(false);
         if (r.ok) refresh();
       })
       .catch(() => {
-        const failure: TxResult = {
-          ok: false,
-          message: "The revocation was not sent. Check the wallet, then try again.",
-        };
+        const failure: TxResult = { ok: false, message: a.tx.notSent };
+        setResult(failure);
         onResult?.(failure);
-        setConfirming(false);
       })
       .finally(() => setBusy(false));
   }
 
+  function close() {
+    setConfirming(false);
+    setResult(null);
+  }
+
   return (
     <>
-      <Button variant="danger" small={small} busy={busy} onClick={() => setConfirming(true)}>
-        Revoke the router
+      <Button variant="danger" small={small} busy={busy} onClick={() => {
+          setRouter(state.delegation?.router ?? "");
+          setConfirming(true);
+        }}>
+        {a.revoke.button}
       </Button>
       {confirming ? (
-        <ConfirmDialog
-          title={`Revoke ${truncateAddress(router, 6, 4)}?`}
-          body={
-            <>
-              <p>
-                The router loses its permission at once, on the next instruction it tries. Money
-                already in venues stays where it is, earning, and you can withdraw it whenever you
-                like.
-              </p>
-              <p style={{ marginTop: "var(--s-3)" }}>
-                Delegating again later is one more call, so this is not permanent.
-              </p>
-            </>
-          }
-          confirmLabel="Revoke the router"
-          busy={busy}
-          onConfirm={revoke}
-          onCancel={() => setConfirming(false)}
-        />
+        <Modal danger icon={<RevokeIcon />} title={a.revoke.title(truncateAddress(router, 6, 4))} onClose={close}>
+          {result?.ok ? null : <p className="modal-body-text">{a.revoke.body}</p>}
+          <TxProgress busy={busy} result={result} />
+          <div className="form-actions">
+            {result?.ok ? (
+              <Button variant="primary" onClick={close}>
+                {a.common.done}
+              </Button>
+            ) : (
+              <>
+                <Button variant="danger" busy={busy} onClick={revoke}>
+                  {a.revoke.confirm}
+                </Button>
+                <Button onClick={close}>{a.common.cancel}</Button>
+              </>
+            )}
+          </div>
+        </Modal>
       ) : null}
     </>
   );

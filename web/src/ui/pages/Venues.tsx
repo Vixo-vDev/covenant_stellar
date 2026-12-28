@@ -1,15 +1,16 @@
-import { useEffect, useMemo, useState } from "react";
-import type { TxResult, VaultState, Venue } from "../../lib/types";
-import { CONTRACT_ERRORS } from "../../lib/types";
+import { useEffect, useMemo, useRef, useState } from "react";
+import type { Refusal, TxResult, VaultState, Venue } from "../../lib/types";
 import { useChain } from "../chain-context";
-import { Amount, AddressLink, Ledger, Percent, Points, RefusalNote, Verdict } from "../components/Figures";
-import { Button, Field, useValidatedField } from "../components/Controls";
-import { SlideOver } from "../components/Overlay";
-import { bps, ledgerNumber, ledgersAsDuration, parseAmount, stroops, toAmountInput } from "../format";
+import { AddressLink } from "../components/Figures";
+import { Button, useValidatedField } from "../components/Controls";
+import { Modal } from "../components/Overlay";
+import { ArrowMark, BarMark, CheckMark, ClockMark, SearchMark } from "../components/Icons";
+import { errorWhy, useA, useLangCode, venueName } from "../app-copy";
+import type { AppCopy } from "../app-copy";
+import { bps, bpsPoints, ledgerNumber, ledgersAsDuration, parseAmount, stroops, toAmountInput } from "../format";
 import {
   BPS,
   ERROR_RULE,
-  RULE_NAME,
   concentrationCap,
   cooldownLeft,
   delegationLive,
@@ -19,14 +20,14 @@ import {
   roomIn,
   totalOf,
 } from "../rules";
+import type { RuleId } from "../rules";
 import type { VerdictMap } from "../useVault";
-import { CheckMark, BarMark } from "../components/Icons";
+import { useReveal } from "../motion";
 
 const PROBE_KEY = "covenant.probe-amount";
-const PAGE_SIZE = 10;
 
-type SortKey = "label" | "apy" | "util" | "held";
-type Dir = "asc" | "desc";
+type SortKey = "apy" | "util" | "held" | "label";
+type Filter = "all" | "open" | "refused";
 
 export function readStoredProbe(fallback: bigint): bigint {
   try {
@@ -36,6 +37,22 @@ export function readStoredProbe(fallback: bigint): bigint {
     return parsed && parsed > 0n ? parsed : fallback;
   } catch {
     return fallback;
+  }
+}
+
+/** One line on why a venue said no, in the reader's language. */
+export function whyLine(a: AppCopy, refusal: Refusal): string {
+  switch (refusal.rule) {
+    case "allowlist":
+      return a.why.allowlist;
+    case "utilisation":
+      return a.why.utilisation(bps(refusal.actual), bps(refusal.ceiling));
+    case "concentration":
+      return refusal.room > 0n ? a.why.concentration(stroops(refusal.room)) : a.why.full;
+    case "gain":
+      return a.why.gain(bpsPoints(refusal.actual), bpsPoints(refusal.required));
+    case "cooldown":
+      return a.why.cooldown(ledgersAsDuration(refusal.ledgersLeft));
   }
 }
 
@@ -52,330 +69,130 @@ export function Venues({
   verdicts: VerdictMap;
   checking: boolean;
 }) {
+  const a = useA();
+  const lang = useLangCode();
+  const root = useRef<HTMLDivElement | null>(null);
   const [query, setQuery] = useState("");
-  const [verdictFilter, setVerdictFilter] = useState<"all" | "open" | "refused">("all");
-  const [kindFilter, setKindFilter] = useState<"all" | "live" | "test">("all");
-  const [sort, setSort] = useState<{ key: SortKey; dir: Dir }>({ key: "apy", dir: "desc" });
+  const [filter, setFilter] = useState<Filter>("all");
+  const [sort, setSort] = useState<SortKey>("apy");
   const [open, setOpen] = useState<string | null>(null);
-  const [page, setPage] = useState(0);
 
   const total = totalOf(state);
+  const refusedCount = state.venues.filter((v) => verdicts[v.address]?.ok === false).length;
+  const answered = Object.keys(verdicts).length > 0;
 
   const rows = useMemo(() => {
     const q = query.trim().toLowerCase();
-    const filtered = state.venues.filter((v) => {
-      if (q && !v.label.toLowerCase().includes(q) && !v.address.toLowerCase().includes(q)) {
-        return false;
-      }
-      if (kindFilter === "live" && !v.real) return false;
-      if (kindFilter === "test" && v.real) return false;
-      const result = verdicts[v.address];
-      if (verdictFilter === "open" && !(result && result.ok)) return false;
-      if (verdictFilter === "refused" && !(result && !result.ok)) return false;
-      return true;
-    });
-    const dir = sort.dir === "asc" ? 1 : -1;
-    return [...filtered].sort((a, b) => {
-      switch (sort.key) {
-        case "apy":
-          return (a.apyBps - b.apyBps) * dir;
-        case "util":
-          return (a.utilBps - b.utilBps) * dir;
-        case "held":
-          return (a.balance < b.balance ? -1 : a.balance > b.balance ? 1 : 0) * dir;
-        case "label":
-          return a.label.localeCompare(b.label) * dir;
-      }
-    });
-  }, [state.venues, query, kindFilter, verdictFilter, sort, verdicts]);
+    return state.venues
+      .filter((v) => {
+        if (q && !venueName(v.label, lang).toLowerCase().includes(q) && !v.address.toLowerCase().includes(q)) return false;
+        const r = verdicts[v.address];
+        if (filter === "open" && !(r && r.ok)) return false;
+        if (filter === "refused" && !(r && !r.ok)) return false;
+        return true;
+      })
+      .sort((x, y) => {
+        switch (sort) {
+          case "apy":
+            return y.apyBps - x.apyBps;
+          case "util":
+            return y.utilBps - x.utilBps;
+          case "held":
+            return x.balance < y.balance ? 1 : x.balance > y.balance ? -1 : 0;
+          case "label":
+            return x.label.localeCompare(y.label);
+        }
+      });
+  }, [state.venues, query, filter, sort, verdicts, lang]);
 
-  const pageCount = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
-  const current = Math.min(page, pageCount - 1);
-  const visible = rows.slice(current * PAGE_SIZE, current * PAGE_SIZE + PAGE_SIZE);
-  const refusedCount = state.venues.filter((v) => verdicts[v.address]?.ok === false).length;
-  const answered = Object.keys(verdicts).length > 0;
+  useReveal(root, [rows.length]);
   const selected = state.venues.find((v) => v.address === open) ?? null;
 
-  function toggleSort(key: SortKey) {
-    setSort((s) => (s.key === key ? { key, dir: s.dir === "asc" ? "desc" : "asc" } : { key, dir: key === "label" ? "asc" : "desc" }));
-  }
-
-  function sortState(key: SortKey): "ascending" | "descending" | "none" {
-    if (sort.key !== key) return "none";
-    return sort.dir === "asc" ? "ascending" : "descending";
-  }
-
-  const chips: { label: string; clear: () => void }[] = [];
-  if (query.trim()) chips.push({ label: `Matching "${query.trim()}"`, clear: () => setQuery("") });
-  if (verdictFilter !== "all") {
-    chips.push({
-      label: verdictFilter === "open" ? "Open only" : "Refused only",
-      clear: () => setVerdictFilter("all"),
-    });
-  }
-  if (kindFilter !== "all") {
-    chips.push({
-      label: kindFilter === "live" ? "Live pools only" : "Test instruments only",
-      clear: () => setKindFilter("all"),
-    });
-  }
-
   return (
-    <div className="page">
-      <header className="page-head">
-        <div className="page-head-text">
-          <h1>Venues</h1>
-          <p>
-            Every venue this vault knows, with the yield and utilisation the contract reads from it
-            directly. The verdict on each is the chain&rsquo;s own answer to the move, asked before
-            anyone signs.
-            {answered ? (
-              <>
-                {" "}
-                {refusedCount} of {state.venues.length} are closed to this vault right now.
-              </>
-            ) : null}
-          </p>
-        </div>
+    <div className="page app-page" ref={root}>
+      <header className="app-head" data-reveal>
+        <h1 className="display">{a.venues.title}</h1>
+        <p className="app-sub">
+          {answered ? (
+            a.venues.closed(refusedCount, state.venues.length)
+          ) : (
+            <span className="updating">{a.common.asking}</span>
+          )}
+        </p>
       </header>
 
-      <ProbeControl state={state} probe={probe} setProbe={setProbe} />
-
-      <div
-        className="field-row"
-        style={{ marginTop: "var(--s-6)", marginBottom: "var(--s-3)", alignItems: "flex-end" }}
-      >
-        <div className="field" style={{ flex: "1 1 18rem", marginBottom: 0 }}>
-          <label htmlFor="venue-search">Search venues</label>
-          <input
-            id="venue-search"
-            type="search"
-            value={query}
-            autoComplete="off"
-            placeholder="wETH, or an address"
-            onChange={(e) => {
-              setQuery(e.target.value);
-              setPage(0);
-            }}
-          />
-        </div>
-        <details className="filters">
-          <summary className="btn">Filters{chips.length ? ` (${chips.length})` : ""}</summary>
-          <div className="filters-panel panel">
-            <fieldset>
-              <legend className="stat-label">Verdict</legend>
-              {(["all", "open", "refused"] as const).map((v) => (
-                <label className="check" key={v}>
-                  <input
-                    type="radio"
-                    name="verdict-filter"
-                    checked={verdictFilter === v}
-                    onChange={() => {
-                      setVerdictFilter(v);
-                      setPage(0);
-                    }}
-                  />
-                  <span>{v === "all" ? "Every venue" : v === "open" ? "Open only" : "Refused only"}</span>
-                </label>
-              ))}
-            </fieldset>
-            <hr className="rule-off" style={{ margin: "var(--s-3) 0" }} />
-            <fieldset>
-              <legend className="stat-label">Kind</legend>
-              {(["all", "live", "test"] as const).map((v) => (
-                <label className="check" key={v}>
-                  <input
-                    type="radio"
-                    name="kind-filter"
-                    checked={kindFilter === v}
-                    onChange={() => {
-                      setKindFilter(v);
-                      setPage(0);
-                    }}
-                  />
-                  <span>
-                    {v === "all"
-                      ? "Every kind"
-                      : v === "live"
-                        ? "Live pools"
-                        : "Test instruments"}
-                  </span>
-                </label>
-              ))}
-            </fieldset>
+      <div className="toolbar" data-reveal style={{ "--i": 1 } as React.CSSProperties}>
+        <ProbeControl state={state} probe={probe} setProbe={setProbe} />
+        <div className="toolbar-row">
+          <div className="seg" role="radiogroup" aria-label={a.venues.filter.all}>
+            {(["all", "open", "refused"] as const).map((f) => (
+              <button key={f} type="button" role="radio" aria-checked={filter === f} onClick={() => setFilter(f)}>
+                {a.venues.filter[f]}
+              </button>
+            ))}
           </div>
-        </details>
+          <label className="search">
+            <span className="sr-only">{a.venues.search}</span>
+            <SearchMark />
+            <input type="search" value={query} placeholder={a.venues.search} onChange={(e) => setQuery(e.target.value)} autoComplete="off" />
+          </label>
+          <label className="sort">
+            <span>{a.venues.sort.label}</span>
+            <select value={sort} onChange={(e) => setSort(e.target.value as SortKey)}>
+              <option value="apy">{a.venues.sort.apy}</option>
+              <option value="util">{a.venues.sort.util}</option>
+              <option value="held">{a.venues.sort.held}</option>
+              <option value="label">{a.venues.sort.name}</option>
+            </select>
+          </label>
+        </div>
       </div>
 
-      {chips.length ? (
-        <div className="chips" aria-label="Active filters">
-          {chips.map((c) => (
-            <button type="button" className="chip" key={c.label} onClick={c.clear}>
-              {c.label}
-              <span aria-hidden="true"> ×</span>
-              <span className="sr-only">, remove this filter</span>
-            </button>
-          ))}
-          <button
-            type="button"
-            className="btn btn-quiet btn-small"
+      {rows.length === 0 ? (
+        <div className="empty-big">
+          <p>{a.venues.empty}</p>
+          <Button
             onClick={() => {
               setQuery("");
-              setVerdictFilter("all");
-              setKindFilter("all");
+              setFilter("all");
             }}
           >
-            Clear all filters
-          </button>
+            {a.venues.clear}
+          </Button>
         </div>
-      ) : null}
-
-      <div className="table-frame">
-        <table className="data" role="table">
-          <caption>
-            Yield and utilisation as the venues reported them at ledger{" "}
-            <Ledger value={state.ledger} />. The router supplies no figures of its own.
-          </caption>
-          <thead role="rowgroup">
-            <tr role="row">
-              <th role="columnheader" scope="col" aria-sort={sortState("label")}>
-                <SortButton active={sort.key === "label"} dir={sort.dir} onClick={() => toggleSort("label")}>
-                  Venue
-                </SortButton>
-              </th>
-              <th role="columnheader" scope="col" className="right" aria-sort={sortState("apy")}>
-                <SortButton active={sort.key === "apy"} dir={sort.dir} onClick={() => toggleSort("apy")}>
-                  Yield
-                </SortButton>
-              </th>
-              <th role="columnheader" scope="col" className="right" aria-sort={sortState("util")}>
-                <SortButton active={sort.key === "util"} dir={sort.dir} onClick={() => toggleSort("util")}>
-                  Utilisation
-                </SortButton>
-              </th>
-              <th role="columnheader" scope="col" className="right" aria-sort={sortState("held")}>
-                <SortButton active={sort.key === "held"} dir={sort.dir} onClick={() => toggleSort("held")}>
-                  Held
-                </SortButton>
-              </th>
-              <th role="columnheader" scope="col">Verdict on {stroops(probe)} XLM</th>
-            </tr>
-          </thead>
-          <tbody role="rowgroup">
-            {visible.length === 0 ? (
-              <tr role="row">
-                <td role="cell" colSpan={5} data-label="">
-                  <div className="empty">
-                    <h3>No venue matches those filters</h3>
-                    <p>
-                      {state.venues.length} venues are known to this vault. Widen the filters to see
-                      them.
-                    </p>
-                    <Button
-                      onClick={() => {
-                        setQuery("");
-                        setVerdictFilter("all");
-                        setKindFilter("all");
-                      }}
-                    >
-                      Clear all filters
-                    </Button>
-                  </div>
-                </td>
-              </tr>
-            ) : (
-              visible.map((v) => (
-                <VenueRow
-                  key={v.address}
-                  venue={v}
-                  state={state}
-                  probe={probe}
-                  total={total}
-                  result={verdicts[v.address]}
-                  checking={checking}
-                  onOpen={() => setOpen(v.address)}
-                />
-              ))
-            )}
-          </tbody>
-        </table>
-        <div className="pagination">
-          <span className="updating">
-            {rows.length === 0
-              ? "No venues shown"
-              : `Showing ${current * PAGE_SIZE + 1}\u2013${current * PAGE_SIZE + visible.length} of ${rows.length} ${rows.length === 1 ? "venue" : "venues"}`}
-          </span>
-          <div style={{ display: "flex", gap: "var(--s-2)" }}>
-            <Button small disabled={current === 0} onClick={() => setPage(current - 1)}>
-              Previous page
-            </Button>
-            <Button
-              small
-              disabled={current >= pageCount - 1}
-              onClick={() => setPage(current + 1)}
-            >
-              Next page
-            </Button>
-          </div>
-        </div>
-      </div>
+      ) : (
+        <ul className="venue-grid">
+          {rows.map((v, i) => (
+            <VenueCard
+              key={v.address}
+              venue={v}
+              state={state}
+              probe={probe}
+              total={total}
+              result={verdicts[v.address]}
+              checking={checking}
+              index={i}
+              onOpen={() => setOpen(v.address)}
+            />
+          ))}
+        </ul>
+      )}
 
       {selected ? (
-        <VenueSheet
-          venue={selected}
-          state={state}
-          probe={probe}
-          result={verdicts[selected.address]}
-          onClose={() => setOpen(null)}
-        />
+        <VenueSheet venue={selected} state={state} probe={probe} result={verdicts[selected.address]} onClose={() => setOpen(null)} />
       ) : null}
     </div>
   );
 }
 
-function SortButton({
-  children,
-  active,
-  dir,
-  onClick,
-}: {
-  children: React.ReactNode;
-  active: boolean;
-  dir: Dir;
-  onClick: () => void;
-}) {
-  return (
-    <button type="button" className="sort-btn" onClick={onClick}>
-      {children}
-      <span className="sort-mark" aria-hidden="true">
-        {active ? (dir === "asc" ? "\u2191" : "\u2193") : ""}
-      </span>
-      <span className="sr-only">
-        {active ? `, sorted ${dir === "asc" ? "ascending" : "descending"}` : ", sort by this column"}
-      </span>
-    </button>
-  );
-}
-
-/** The question every verdict on this page answers. */
-function ProbeControl({
-  state,
-  probe,
-  setProbe,
-}: {
-  state: VaultState;
-  probe: bigint;
-  setProbe: (next: bigint) => void;
-}) {
+function ProbeControl({ state, probe, setProbe }: { state: VaultState; probe: bigint; setProbe: (next: bigint) => void }) {
+  const a = useA();
   const validate = useMemo(
     () => (raw: string) => {
       const parsed = parseAmount(raw);
-      if (raw.trim() === "") return "Enter an amount in XLM to test, such as 100.0000000";
-      if (parsed === null) return "Enter an amount in XLM with up to seven decimal places";
-      if (parsed <= 0n) return "Enter an amount above zero";
-      return null;
+      return parsed === null || parsed <= 0n ? a.venues.probeErr : null;
     },
-    [],
+    [a],
   );
   const field = useValidatedField(toAmountInput(probe), validate);
 
@@ -388,57 +205,54 @@ function ProbeControl({
     if (parsed) setProbe(parsed);
   }
 
-  const over = probe > state.idle;
-
   return (
-    <div className="panel panel-pad">
-      <div className="field-row">
-        <Field narrow label="Amount to test" htmlFor={field.id} error={field.error}>
-          <input
-            {...field.inputProps}
-            className="num-input"
-            inputMode="decimal"
-            autoComplete="off"
-            placeholder="100.0000000"
-            onKeyDown={(e) => {
-              if (e.key === "Enter") apply();
-            }}
-          />
-        </Field>
-        <Button variant="primary" onClick={apply}>
-          Ask the chain
-        </Button>
-        <Button
-          onClick={() => {
-            field.set(toAmountInput(state.idle));
-            setProbe(state.idle);
+    <div className="probe">
+      <label htmlFor={field.id} className="probe-label">
+        {a.venues.probe}
+      </label>
+      <div className="probe-input">
+        <input
+          {...field.inputProps}
+          inputMode="decimal"
+          autoComplete="off"
+          placeholder="100"
+          onKeyDown={(e) => {
+            if (e.key === "Enter") apply();
           }}
-        >
-          Use the whole idle balance
-        </Button>
+        />
+        <span className="unit">XLM</span>
       </div>
-      <p className="field-hint" style={{ marginTop: "var(--s-3)" }}>
-        The chain is asked this exact amount for every venue below. Nothing is signed and nothing
-        is spent, so a refusal here costs a round trip and no more.
-      </p>
-      {over ? (
-        <div className="notice notice-plain">
-          This is more than the {stroops(state.idle)} XLM the vault holds idle, so the contract
-          answers every venue with <span className="code-tag">InsufficientIdle</span> before it ever
-          reaches a rule.
-        </div>
+      <Button variant="primary" onClick={apply}>
+        {a.venues.probeGo}
+      </Button>
+      <Button
+        variant="quiet"
+        onClick={() => {
+          field.set(toAmountInput(state.idle));
+          setProbe(state.idle);
+        }}
+      >
+        {a.venues.probeIdle}
+      </Button>
+      {field.error ? (
+        <p className="field-error probe-msg" id={`${field.id}-error`} role="alert">
+          {field.error}
+        </p>
+      ) : probe > state.idle ? (
+        <p className="probe-msg caution">{a.venues.overIdle(stroops(state.idle))}</p>
       ) : null}
     </div>
   );
 }
 
-function VenueRow({
+function VenueCard({
   venue,
   state,
   probe,
   total,
   result,
   checking,
+  index,
   onOpen,
 }: {
   venue: Venue;
@@ -447,68 +261,82 @@ function VenueRow({
   total: bigint;
   result: TxResult | undefined;
   checking: boolean;
+  index: number;
   onOpen: () => void;
 }) {
+  const a = useA();
+  const lang = useLangCode();
   const refused = result ? !result.ok : false;
   const refusal = refused ? evaluateInvest(state, venue, probe) : null;
+  const rule: RuleId | undefined = refusal?.rule ?? (result?.errorCode ? ERROR_RULE[result.errorCode] : undefined);
   const share = total > 0n ? Number((venue.balance * BigInt(BPS)) / total) : 0;
+  const ceiling = state.rules.maxUtilBps;
+  const overCeiling = venue.utilBps >= ceiling;
+  const name = venueName(venue.label, lang);
+  const pending = !result && checking;
 
   return (
-    <tr role="row" className={`selectable${refused ? " refused" : ""}`}>
-      <td role="cell" data-label="">
-        <span className="row-title">
-          <button type="button" onClick={onOpen}>
-            {venue.label}
-          </button>
+    <li
+      className={refused ? "venue-card spot is-refused" : result?.ok ? "venue-card spot is-open" : "venue-card spot"}
+      data-reveal
+      style={{ "--i": index % 3 } as React.CSSProperties}
+    >
+      <button type="button" className="venue-hit" onClick={onOpen} aria-label={name} />
+      <div className="vc-top">
+        <span className="vc-name">{name}</span>
+        <span className={venue.real ? "vtag vtag-live" : "vtag"}>
+          {!isAllowed(state.rules, venue.address) ? a.common.offList : venue.real ? a.common.live : a.common.test}
         </span>
-        <span className="row-sub">
-          <AddressLink address={venue.address} label={venue.label} />
-          {venue.real ? ", reads a live pool" : ", a test instrument"}
-          {isAllowed(state.rules, venue.address) ? "" : ", off the allowlist"}
-        </span>
-      </td>
-      <td role="cell" className="right" data-label="Yield">
-        <Percent value={venue.apyBps} struck={refused} />
-      </td>
-      <td role="cell" className="right" data-label="Utilisation">
-        <Percent value={venue.utilBps} struck={refused && refusal?.rule === "utilisation"} />
-      </td>
-      <td role="cell" className="right" data-label="Held">
-        <Amount value={venue.balance} />
-        {venue.balance > 0n ? (
-          <span className="row-sub" style={{ textAlign: "right" }}>
-            {bps(share)} of the vault
+      </div>
+
+      <div className="vc-yield">
+        <span className={refused ? "big struck" : "big"}>{bps(venue.apyBps)}</span>
+        <span className="vc-yield-label">{a.venues.yield}</span>
+      </div>
+
+      <div className="vc-meter" aria-label={`${a.venues.util} ${bps(venue.utilBps)}, ${a.venues.ceiling(bps(ceiling))}`}>
+        <div className="vc-meter-top">
+          <span>{a.venues.util}</span>
+          <span className={overCeiling ? "num is-over" : "num"}>{bps(venue.utilBps)}</span>
+        </div>
+        <div className="vc-track">
+          <div className={overCeiling ? "vc-fill is-over" : "vc-fill"} style={{ width: `${Math.min(100, venue.utilBps / 100)}%` }} />
+          <div className="vc-mark" style={{ left: `${ceiling / 100}%` }} />
+        </div>
+      </div>
+
+      {venue.balance > 0n ? (
+        <div className="vc-held">
+          <span>{a.venues.held}</span>
+          <span className="num">
+            {stroops(venue.balance)} · {bps(share)}
+          </span>
+        </div>
+      ) : null}
+
+      <div className="vc-verdict">
+        {pending ? (
+          <span className="pill">
+            <ClockMark /> {a.common.asking}
+          </span>
+        ) : refused ? (
+          <>
+            <span className="pill pill-refused">
+              <BarMark /> {a.common.refused}
+              {rule ? <span className="pill-rule"> · {a.rule[rule]}</span> : null}
+            </span>
+            <p className="vc-why">{refusal ? whyLine(a, refusal) : errorWhy(a, result)}</p>
+          </>
+        ) : result?.ok ? (
+          <span className="pill pill-open">
+            <CheckMark /> {a.common.open}
           </span>
         ) : null}
-      </td>
-      <td role="cell" data-label="">
-        <Verdict refused={refused} pending={!result && checking} />
-        {refused ? (
-          refusal ? (
-            <RefusalNote
-              refusal={refusal}
-              errorName={result?.errorName}
-              errorCode={result?.errorCode}
-            />
-          ) : (
-            <div className="refusal">
-              <p className="refusal-says">{result?.message ?? "The chain refused this move."}</p>
-              {result?.errorName ? (
-                <p className="refusal-figures">
-                  <span className="code-tag">
-                    Error(Contract, #{result.errorCode}) {result.errorName}
-                  </span>
-                </p>
-              ) : null}
-            </div>
-          )
-        ) : result?.ok ? (
-          <p className="refusal-figures" style={{ marginTop: "var(--s-1)", borderLeft: 0, paddingLeft: 0 }}>
-            Every rule satisfied at this amount.
-          </p>
-        ) : null}
-      </td>
-    </tr>
+        <span className="vc-arrow" aria-hidden="true">
+          <ArrowMark />
+        </span>
+      </div>
+    </li>
   );
 }
 
@@ -526,6 +354,8 @@ function VenueSheet({
   result: TxResult | undefined;
   onClose: () => void;
 }) {
+  const a = useA();
+  const lang = useLangCode();
   const chain = useChain();
   const [moves, setMoves] = useState<{ from: Venue; result: TxResult }[]>([]);
   const sources = state.venues.filter((v) => v.balance > 0n && v.address !== venue.address);
@@ -534,18 +364,13 @@ function VenueSheet({
   useEffect(() => {
     let live = true;
     Promise.all(
-      sources.map((from) =>
-        chain
-          .simulateRebalance(state.vault, from.address, venue.address, probe)
-          .then((r) => ({ from, result: r })),
-      ),
+      sources.map((from) => chain.simulateRebalance(state.vault, from.address, venue.address, probe).then((r) => ({ from, result: r }))),
     ).then((rs) => {
       if (live) setMoves(rs);
     });
     return () => {
       live = false;
     };
-    // The source venues and the amount are what a rebalance verdict turns on.
   }, [chain, state.vault, venue.address, probe, sourceKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const room = roomIn(state, venue);
@@ -553,166 +378,104 @@ function VenueSheet({
   const allowed = isAllowed(state.rules, venue.address);
   const exitable = venue.utilBps < state.rules.maxUtilBps;
   const concentrated = venue.balance + probe > concentrationCap(state);
+  const c = a.venues.sheet.checks;
+  const name = venueName(venue.label, lang);
 
   return (
-    <SlideOver
-      title={venue.label}
-      description={
-        <>
-          {venue.real ? "Reads a live pool on every call." : "A test instrument with a dial on it."}{" "}
-          <AddressLink address={venue.address} head={8} tail={6} label={venue.label} />
-        </>
-      }
+    <Modal
+      title={name}
+      description={<AddressLink address={venue.address} head={8} tail={6} label={name} />}
       onClose={onClose}
     >
-      <dl className="kv">
-        <dt>Yield</dt>
-        <dd>
-          <Percent value={venue.apyBps} /> a year
-        </dd>
-        <dt>Utilisation</dt>
-        <dd>
-          <Percent value={venue.utilBps} /> of the venue is lent out
-        </dd>
-        <dt>Vault holds</dt>
-        <dd>{stroops(venue.balance)} XLM</dd>
-        <dt>Room under cap</dt>
-        <dd>{room > 0n ? `${stroops(room)} XLM` : "none, the cap is already met"}</dd>
-      </dl>
+      <div className="sheet-stats">
+        <div>
+          <span className="stat-label">{a.venues.yield}</span>
+          <span className="sheet-big">{bps(venue.apyBps)}</span>
+        </div>
+        <div>
+          <span className="stat-label">{a.venues.util}</span>
+          <span className="sheet-big">{bps(venue.utilBps)}</span>
+        </div>
+        <div>
+          <span className="stat-label">{a.venues.sheet.roomLeft}</span>
+          <span className="sheet-big sm">{room > 0n ? stroops(room) : a.venues.sheet.noRoom}</span>
+        </div>
+      </div>
 
-      <hr className="rule-off" />
-
-      <h3>Putting {stroops(probe)} XLM in</h3>
-      <p className="field-hint" style={{ marginBottom: "var(--s-4)" }}>
-        Each rule below is checked by the contract on every single move, in this order. The chain
-        answered{" "}
+      <div className="sheet-q">
+        <span>{a.venues.sheet.putting(stroops(probe))}</span>
         {result ? (
-          result.ok ? (
-            <strong>yes</strong>
-          ) : (
-            <strong>
-              no, {result.errorName ?? CONTRACT_ERRORS[result.errorCode ?? 0] ?? "refused"}
-            </strong>
-          )
-        ) : (
-          "nothing yet"
-        )}
-        .
-      </p>
+          <span className={result.ok ? "pill pill-open" : "pill pill-refused"}>
+            {result.ok ? <CheckMark /> : <BarMark />}
+            {a.venues.sheet.chainSaid}: {result.ok ? a.venues.sheet.yes : a.venues.sheet.no}
+          </span>
+        ) : null}
+      </div>
 
-      <ul className="rule-check">
-        <RuleCheck
-          name={RULE_NAME.allowlist}
-          pass={allowed}
-          detail={
-            allowed
-              ? "This address is one of the venues written into the contract."
-              : "This address is not in the vault's allowlist, so no amount can enter it."
-          }
-        />
-        <RuleCheck
-          name={RULE_NAME.utilisation}
+      <ul className="checks">
+        <Check name={a.rule.allowlist} pass={allowed} detail={allowed ? c.allowYes : c.allowNo} />
+        <Check
+          name={a.rule.utilisation}
           pass={exitable}
-          detail={
-            <>
-              {bps(venue.utilBps)} drawn against your {bps(state.rules.maxUtilBps)} ceiling.{" "}
-              {exitable
-                ? "You could still get out of this one."
-                : "You said you must be able to leave, and you could not leave this one."}
-            </>
-          }
+          detail={exitable ? c.exitYes(bps(venue.utilBps), bps(state.rules.maxUtilBps)) : c.exitNo(bps(venue.utilBps), bps(state.rules.maxUtilBps))}
         />
-        <RuleCheck
-          name={RULE_NAME.concentration}
-          pass={!concentrated}
-          detail={
-            <>
-              This venue would hold {stroops(venue.balance + probe)} XLM against a cap of{" "}
-              {stroops(concentrationCap(state))} — {bps(state.rules.maxVenueBps)} of the vault.
-            </>
-          }
-        />
-        <RuleCheck
-          name={RULE_NAME.cooldown}
-          pass={cooldown === 0}
-          detail={
-            cooldown === 0
-              ? `The last move was ${state.lastMove === 0 ? "never made" : `${state.ledger - state.lastMove} ledgers ago`}, past the ${state.rules.minInterval}-ledger gap you set.`
-              : `${cooldown} ${cooldown === 1 ? "ledger" : "ledgers"} of the ${state.rules.minInterval}-ledger gap remain, about ${ledgersAsDuration(cooldown)}.`
-          }
-        />
-        <RuleCheck
-          name={RULE_NAME.expiry}
+        <Check name={a.rule.concentration} pass={!concentrated} detail={c.cap(stroops(venue.balance + probe), stroops(concentrationCap(state)))} />
+        <Check name={a.rule.cooldown} pass={cooldown === 0} detail={cooldown === 0 ? c.coolYes : c.coolNo(ledgersAsDuration(cooldown))} />
+        <Check
+          name={a.rule.expiry}
           pass={delegationLive(state)}
-          detail={
-            state.delegation
-              ? delegationLive(state)
-                ? `The router's permission runs to ledger ${ledgerNumber(state.delegation.expiresAt)}.`
-                : "The router's permission has lapsed, so it can make no move at all."
-              : "No router holds a permission, so only you can move this money."
-          }
+          detail={state.delegation ? (delegationLive(state) ? c.expYes(ledgerNumber(state.delegation.expiresAt)) : c.expNo) : c.expNone}
         />
       </ul>
 
       {sources.length > 0 ? (
         <>
-          <hr className="rule-off" />
-          <h3>Moving money here from another venue</h3>
-          <p className="field-hint" style={{ marginBottom: "var(--s-3)" }}>
-            A move between venues must also clear your minimum gain of{" "}
-            <Points value={state.rules.minGainBps} />. The contract reads both yields itself.
-          </p>
-          <ul className="rule-check">
+          <h3 className="sheet-h">{a.venues.sheet.moveIn}</h3>
+          <ul className="checks">
             {moves.map(({ from, result: r }) => {
               const gainRefusal = evaluateGain(state, from, venue);
+              const diff = venue.apyBps - from.apyBps;
               const rule = r.errorCode ? ERROR_RULE[r.errorCode] : undefined;
               return (
-                <RuleCheck
+                <Check
                   key={from.address}
-                  name={`From ${from.label}`}
+                  name={a.venues.sheet.from(venueName(from.label, lang))}
                   pass={r.ok}
-                  detail={
-                    <>
-                      {venue.apyBps - from.apyBps >= 0 ? "Gains " : "Loses "}
-                      <Points value={Math.abs(venue.apyBps - from.apyBps)} />.{" "}
-                      {r.ok
-                        ? "The chain would allow this move."
-                        : `${rule ? `${RULE_NAME[rule]}. ` : ""}${gainRefusal?.says ?? r.message ?? ""}`}
-                    </>
-                  }
+                  detail={`${diff >= 0 ? a.venues.sheet.gains(bpsPoints(diff)) : a.venues.sheet.loses(bpsPoints(-diff))}${
+                    !r.ok
+                      ? rule
+                        ? ` · ${a.rule[rule]}${gainRefusal && rule === "gain" ? ` · ${whyLine(a, gainRefusal)}` : ""}`
+                        : ` · ${errorWhy(a, r)}`
+                      : ""
+                  }`}
                 />
               );
             })}
-            {moves.length === 0 ? <li className="rule-row">Asking the chain.</li> : null}
+            {moves.length === 0 ? (
+              <li className="check">
+                <span className="updating">{a.common.asking}</span>
+              </li>
+            ) : null}
           </ul>
         </>
       ) : null}
 
       <div className="form-actions">
-        <Button onClick={onClose}>Close panel</Button>
+        <Button onClick={onClose}>{a.common.close}</Button>
       </div>
-    </SlideOver>
+    </Modal>
   );
 }
 
-function RuleCheck({
-  name,
-  pass,
-  detail,
-}: {
-  name: string;
-  pass: boolean;
-  detail: React.ReactNode;
-}) {
+function Check({ name, pass, detail }: { name: string; pass: boolean; detail: string }) {
   return (
-    <li className={`rule-row${pass ? "" : " refused"}`}>
-      <span className={pass ? "verdict verdict-open" : "verdict verdict-refused"}>
-        {pass ? <CheckMark /> : <BarMark />}
-        <span className="sr-only">{pass ? "Satisfied" : "Refused"}</span>
+    <li className={pass ? "check" : "check is-refused"}>
+      <span className={pass ? "check-mk ok" : "check-mk no"} aria-hidden="true">
+        {pass ? <CheckMark size={12} /> : <BarMark size={12} />}
       </span>
-      <span>
-        <strong style={{ fontWeight: "var(--w-medium)" }}>{name}</strong>
-        <span className="journal-why">{detail}</span>
+      <span className="check-body">
+        <strong>{name}</strong>
+        <span>{detail}</span>
       </span>
     </li>
   );
