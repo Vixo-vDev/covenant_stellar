@@ -10,6 +10,9 @@ NET=${NET:-testnet}
 
 hash() { grep -oE '[0-9a-f]{64}' <<<"$1" | head -1; }
 call() { stellar contract invoke --id "$VAULT" --source "$1" --network "$NET" -- "${@:2}" 2>&1; }
+# Simulated only: these show a refusal and must never be sent.
+refused() { stellar contract invoke --id "$VAULT" --source "$1" --network "$NET" --send=no -- "${@:2}" 2>&1 \
+  | grep -oE 'Error\(Contract, #[0-9]+\)' | head -1; }
 read_() { stellar contract invoke --id "$VAULT" --source owner --network "$NET" --send=no -- "$@" 2>&1 | tail -1; }
 step() { printf '\n\033[1m%s\033[0m\n' "$*"; }
 tx()   { printf '  %s\n  https://stellar.expert/explorer/%s/tx/%s\n' "$1" "$NET" "$2"; }
@@ -27,6 +30,8 @@ sleep 70
 H=$(hash "$(call router rebalance --from "$SAFE" --to "$BETTER" --amount 4000000000)")
 tx "moved from 500 bps to 900 bps" "$H"
 echo "  safe $(read_ position --venue "$SAFE") · better $(read_ position --venue "$BETTER")"
+echo "  the router tries to move it back, to the venue paying less: $(refused router rebalance --from "$BETTER" --to "$SAFE" --amount 1000)  GainTooSmall"
+echo "  the owner tries to drop the venue holding it from the list: $(refused owner set_rules --rules "{\"venues\":[\"$SAFE\"],\"max_venue_bps\":4000,\"min_gain_bps\":150,\"max_util_bps\":9000,\"min_interval\":12}")  VenueHasFunds"
 
 step "4. The owner revokes the router"
 H=$(hash "$(call owner revoke)")
