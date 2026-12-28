@@ -18,15 +18,16 @@ cd keeper && npm install && npm test && npm run survey
 ```
 
 `npm test` is the keeper's 24. `npm run survey` reads Blend's live pool over public RPC and tells
-you what Covenant would make of it — read-only, no keys, no signing. It should report
-about 92% utilisation on Blend's USDC reserve and decline to enter.
+you what Covenant would make of each of its four reserves — read-only, no keys, no signing.
+Reserves lent out past the 90% exit ceiling come back "stays out"; when this was written
+that was XLM, wETH and wBTC, while USDC, at about 84%, came back "would go in".
 
 ## Verify the deployed contracts without deploying anything
 
 Everything below is live on Stellar testnet.
 
 ```
-Vault the web opens  CCELBRGDOFWULXSGGURG6VIUVE3OTVHUJYUVMPVWOCFNUAFBUMFF4ZJE
+Vault the web opens  CCELBRGDOFWULXSGGURG6VIUVE3OTVHUJYUVMPVWOCFNUAFBUMFF4ZJE  (Blend XLM + two test venues)
 Vault, mock venues   CAKET6D4PQWXUMTIIBDI67VI4PFJAUM55OCQBBGO4TPLEX4RNM6BMOHG
 Vault, real Blend    CAXQGTRHO3MF6ZKZAQFKNRANNY3ZDIE6A3GSNWCBVSXEB6CXY3EL5WYN
 Blend adapter        CDQLAS4R3QKRJ7VUTJJXLE54RXR6ALBB5N2SNPAKMT3NEACKDIZJDSW6
@@ -41,7 +42,7 @@ stellar contract invoke --id CDQLAS4R3QKRJ7VUTJJXLE54RXR6ALBB5N2SNPAKMT3NEACKDIZ
 ```
 
 It answers with Blend's XLM utilisation in basis points, read from the pool, on-chain.
-Around 9244 when this was written. `apy_bps` answers the same way.
+Around 9249 when this was written. `apy_bps` answers the same way.
 
 ## Run the whole thing against your own deployment
 
@@ -75,7 +76,8 @@ wallet"): it mints a throwaway testnet key in the browser, funds it from Friendb
 a vault of your own with a test router delegated to it, and opens it connected. Deposits,
 rule changes, delegation, revocation and withdrawals there are real testnet transactions;
 each confirmation links to StellarExpert. In Venues, "Move here as the bot" signs the test
-router's invest: a move within the rules lands, one that breaks them is refused. If Friendbot is down it offers the simulated vault instead, and says so.
+router's invest: a move within the rules lands, one that breaks them is refused. If
+Friendbot is down it offers the simulated vault instead, and says so.
 
 The assistant (bottom right) answers from the user guides in `web/public/docs`, in English
 or Spanish depending on how the question is written.

@@ -4,8 +4,10 @@
  * It exists so the interface can be built and judged without a wallet, a
  * network or a deployment. Every rule check below is a transcription of
  * `Covenant::invest` and `Covenant::rebalance` in the same order, so a verdict
- * here is the verdict the contract would give. The figures for the four Blend
- * reserves are the ones read from the live TestnetV2 pool at ledger 6,463,232.
+ * here is the verdict the contract would give. The Blend XLM figures are the
+ * ones read from the live TestnetV2 pool at ledger 6,463,232. The vault holds
+ * XLM, so only Blend's XLM reserve is on its list: the USDC, wETH and wBTC
+ * reserves lend other assets and could not take its deposits.
  *
  * `VITE_MOCK=1` builds the interface on this instead of the real chain (main.tsx).
  */
@@ -25,9 +27,6 @@ const V = {
   instrumentA: "CCBGDMNA2G3GPC2EDFHRXJM2B7W5JJVEVXUHPQIHPKFEM3T4F7DJMPKU",
   instrumentB: "CA5M7XHVPRBKF57UCYAMLUZG5AIHLO4RFZFD7UPEYWOSUTPPNJO7VEPW",
   blendXlm: "CDQLAS4R3QKRJ7VUTJJXLE54RXR6ALBB5N2SNPAKMT3NEACKDIZJDSW6",
-  blendUsdc: "CACNGDU2NUUV47RQZQ4Q4F3AIQ6AIFOSMI4YQJRGMOTBD2WPS6YBKNDA",
-  blendWeth: "CBC2KYWCAZ5SC5LZWPKMOVC56GJENKTB4UEBM2R5Y2CP6JPRPJMMLJMZ",
-  blendWbtc: "CCR2HSF3BHYXH2VGMBHVBBOH7HMNRYJVRIPBRAHMAVB24CXKAL62XTEX",
   unlisted: "CCLASQA2JVAKONU6BHR62PTQFMXIM3XBG636QOKMVAQ3K44NFOH4MX4R",
 } as const;
 
@@ -77,30 +76,6 @@ function initialWorld(): World {
         balance: 0n,
       },
       {
-        address: V.blendUsdc,
-        label: "Blend TestnetV2 · USDC",
-        real: true,
-        apyBps: 3_030,
-        utilBps: 9_477,
-        balance: 0n,
-      },
-      {
-        address: V.blendWeth,
-        label: "Blend TestnetV2 · wETH",
-        real: true,
-        apyBps: 142_744,
-        utilBps: 9_916,
-        balance: 0n,
-      },
-      {
-        address: V.blendWbtc,
-        label: "Blend TestnetV2 · wBTC",
-        real: true,
-        apyBps: 112_942,
-        utilBps: 9_841,
-        balance: 0n,
-      },
-      {
         address: V.unlisted,
         label: "Unlisted pool",
         real: false,
@@ -110,7 +85,7 @@ function initialWorld(): World {
       },
     ],
     rules: {
-      venues: [V.instrumentA, V.instrumentB, V.blendXlm, V.blendUsdc, V.blendWeth, V.blendWbtc],
+      venues: [V.instrumentA, V.instrumentB, V.blendXlm],
       maxVenueBps: 4_000,
       minGainBps: 150,
       maxUtilBps: 9_000,

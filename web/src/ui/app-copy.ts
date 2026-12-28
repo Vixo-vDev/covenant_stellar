@@ -244,6 +244,7 @@ export interface AppCopy {
     asBotNote: string;
     asBotDone: (amount: string) => string;
     asBotRefused: string;
+    venueRefused: string;
     addRouter: string;
     noRouter: string;
     routerFailed: string;
@@ -554,6 +555,7 @@ const en: AppCopy = {
     asBotNote: "Signs with this tab's test router. The contract checks every rule before anything moves.",
     asBotDone: (a) => `The bot moved ${a} XLM here.`,
     asBotRefused: "The contract refused it. Nothing was signed.",
+    venueRefused: "The venue did not accept the move, for a reason outside your rules. Nothing was signed.",
     addRouter: "Add a test router",
     noRouter: "This test vault has no router yet, so nothing can move your money into a venue.",
     routerFailed: "The test router could not be set up just now.",
@@ -869,6 +871,7 @@ const es: AppCopy = {
     asBotNote: "Firma con el router de prueba de esta pestaña. El contrato revisa cada regla antes de mover algo.",
     asBotDone: (a) => `El bot movió ${a} XLM aquí.`,
     asBotRefused: "El contrato lo rechazó. No se firmó nada.",
+    venueRefused: "El venue no aceptó el movimiento, por una razón fuera de sus reglas. No se firmó nada.",
     addRouter: "Agregar un router de prueba",
     noRouter: "Esta bóveda de prueba todavía no tiene router, así que nada puede mover su dinero a un venue.",
     routerFailed: "No se pudo preparar el router de prueba en este momento.",

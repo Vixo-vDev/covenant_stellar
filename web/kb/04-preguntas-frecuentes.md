@@ -60,12 +60,17 @@ Nada. Covenant no cobra comisión de uso, de rendimiento ni de retiro. La única
 ## ¿Qué es Blend?
 <!-- keywords: blend, blend protocol, lending pool, what is blend, real pool -->
 
-Blend es un protocolo de préstamos en la red Stellar. Las personas depositan en sus albercas y reciben intereses de quienes piden prestado. Covenant se conecta a las albercas reales de Blend en la red de pruebas, y la página muestra su rendimiento y cuánto tienen prestado, leídos en vivo.
+Blend es un protocolo de préstamos en la red Stellar. Las personas depositan en sus albercas y reciben intereses de quienes piden prestado. Covenant se conecta a la alberca real de XLM de Blend en la red de pruebas, y la página muestra su rendimiento y cuánto tiene prestado, leídos en vivo.
+
+## ¿Por qué solo aparece la alberca de XLM de Blend?
+<!-- keywords: why only xlm pool, usdc, weth, wbtc, other assets, other pools, blend reserves, different asset -->
+
+Porque la bóveda guarda XLM. Blend también tiene albercas de USDC, wETH y wBTC, pero prestan otros activos: no podrían recibir los XLM de la bóveda. Por eso no están en su lista permitida. Covenant sí lee sus tasas para sus estudios del mercado, pero el bot nunca intentaría usarlas.
 
 ## ¿Qué son los venues de prueba?
 <!-- keywords: test venues, mock venue, fake pool, test pool, why test venues -->
 
-Además de las albercas reales de Blend, la bóveda de ejemplo incluye venues de prueba creados por el proyecto. Sirven para demostrar las reglas en todos sus casos, porque se puede ajustar su rendimiento y su nivel de préstamo. No generan rendimiento real. En la página están marcados como "Prueba".
+Además de la alberca real de XLM de Blend, la bóveda de ejemplo incluye venues de prueba creados por el proyecto. Sirven para demostrar las reglas en todos sus casos, porque se puede ajustar su rendimiento y su nivel de préstamo. No generan rendimiento real. En la página están marcados como "Prueba".
 
 ## ¿Es asesoría financiera?
 <!-- keywords: financial advice, investment advice, should I invest, recommendation -->

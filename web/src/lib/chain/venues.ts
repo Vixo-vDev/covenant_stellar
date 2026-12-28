@@ -30,17 +30,17 @@ export const VENUE_DIRECTORY: Readonly<Record<Address, VenueIdentity>> = {
   CBC2KYWCAZ5SC5LZWPKMOVC56GJENKTB4UEBM2R5Y2CP6JPRPJMMLJMZ: {
     label: "Blend v2 — wETH pool",
     real: true,
-    note: "A live Blend reserve, lent out past the pool's own ceiling. Its yield is real and so is the reason you cannot have it.",
+    note: "A live Blend reserve that lends wETH, lent out past the pool's own ceiling. Read for its rate; an XLM vault cannot supply it.",
   },
   CCR2HSF3BHYXH2VGMBHVBBOH7HMNRYJVRIPBRAHMAVB24CXKAL62XTEX: {
     label: "Blend v2 — wBTC pool",
     real: true,
-    note: "A live Blend reserve, also past the pool's ceiling.",
+    note: "A live Blend reserve that lends wBTC, also past the pool's ceiling. Read for its rate; an XLM vault cannot supply it.",
   },
   CACNGDU2NUUV47RQZQ4Q4F3AIQ6AIFOSMI4YQJRGMOTBD2WPS6YBKNDA: {
     label: "Blend v2 — USDC pool",
     real: true,
-    note: "A live Blend reserve. The quietest of the four and still 92% lent out.",
+    note: "A live Blend reserve that lends USDC. Read for its rate; an XLM vault cannot supply it.",
   },
   CCBGDMNA2G3GPC2EDFHRXJM2B7W5JJVEVXUHPQIHPKFEM3T4F7DJMPKU: {
     label: "Test venue — steady",

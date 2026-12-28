@@ -442,6 +442,10 @@ function VenueSheet({
         />
       </ul>
 
+      {result && !result.ok && allowed && exitable && !concentrated && cooldown === 0 && delegationLive(state) && !result.errorName ? (
+        <div className="notice notice-refuse">{a.tryIt.venueRefused}</div>
+      ) : null}
+
       {sources.length > 0 ? (
         <>
           <h3 className="sheet-h">{a.venues.sheet.moveIn}</h3>
@@ -524,8 +528,9 @@ function BotMove({ venue, amount, refresh }: { venue: Venue; amount: bigint; ref
             setDone(await investAsRouter(sandbox, TESTNET.rpcUrl, venue.address, amount));
             refresh?.();
           } catch (e) {
+            // A rule of the vault has a name; anything else is the venue's own refusal.
             const name = e instanceof RouterRefusal && e.code !== null ? CONTRACT_ERRORS[e.code] : undefined;
-            setRefused(name ? errorWhy(a, { errorName: name }) : a.common.readFailed);
+            setRefused(name ? `${t.asBotRefused} ${errorWhy(a, { errorName: name })}` : t.venueRefused);
           } finally {
             setBusy(false);
           }
@@ -543,7 +548,7 @@ function BotMove({ venue, amount, refresh }: { venue: Venue; amount: bigint; ref
       ) : null}
       {refused ? (
         <div className="notice notice-refuse" role="alert">
-          {t.asBotRefused} {refused}
+          {refused}
         </div>
       ) : null}
     </div>

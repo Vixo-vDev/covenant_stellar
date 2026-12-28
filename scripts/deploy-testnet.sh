@@ -11,7 +11,7 @@
 # Three vaults come out of it:
 #   VAULT      four test venues, for attack.sh and demo.sh
 #   VAULTB     the live Blend XLM reserve alone, for demo-blend.sh
-#   VAULTSHOW  four live Blend reserves and two test venues: what the web opens on
+#   VAULTSHOW  Blend's live XLM reserve and two test venues: what the web opens on
 #
 # Needs: stellar-cli v30+, and the contracts built (stellar contract build).
 set -euo pipefail
@@ -103,7 +103,9 @@ as_owner "$VAULTB" delegate --router "$ROUTER" --expires_at "$MONTH"
 printf '  %-9s %s  (500 XLM, router delegated)\n' vaultb "$VAULTB"
 
 say "the vault the web opens on"
-VAULTSHOW=$(vault "{\"venues\":[\"$BLENDV\",\"$BLEND_wETH\",\"$BLEND_wBTC\",\"$BLEND_USDC\",\"$SAFE\",\"$BETTER\"],\"max_venue_bps\":4000,\"min_gain_bps\":150,\"max_util_bps\":9000,\"min_interval\":12}")
+# The vault holds XLM, so only Blend's XLM reserve goes on its list; the other
+# three adapters are deployed for their rates (npm run survey reads them).
+VAULTSHOW=$(vault "{\"venues\":[\"$BLENDV\",\"$SAFE\",\"$BETTER\"],\"max_venue_bps\":4000,\"min_gain_bps\":150,\"max_util_bps\":9000,\"min_interval\":12}")
 as_owner "$VAULTSHOW" deposit --amount 5000000000
 as_owner "$VAULTSHOW" delegate --router "$ROUTER" --expires_at "$MONTH"
 as_router "$VAULTSHOW" invest --venue "$BETTER" --amount 1500000000

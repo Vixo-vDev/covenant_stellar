@@ -52,10 +52,11 @@ the contract can return is explained in English and Spanish.
 
 The web opens on
 [`CCELBRGD…4ZJE`](https://stellar.expert/explorer/testnet/contract/CCELBRGDOFWULXSGGURG6VIUVE3OTVHUJYUVMPVWOCFNUAFBUMFF4ZJE):
-500 XLM, six venues on its list (four live Blend reserves and two test venues), and a
+500 XLM, three venues on its list (Blend's live XLM reserve and two test venues), and a
 router delegated for a month. The keeper moved 200 of it into the test venue paying 9%;
-the other 300 sit free in the vault. Every Blend reserve is lent out past this vault's 90%
-exit ceiling, so the keeper leaves them alone.
+the other 300 sit free in the vault. Blend's XLM reserve is lent out past this vault's 90%
+exit ceiling, so the keeper leaves it alone. The vault holds XLM, so Blend's USDC, wETH and
+wBTC reserves are not on its list: they lend other assets and could not take its deposits.
 
 The vault the attacks run against, holding 1,000 XLM with 400 of it in the 900 bps venue:
 
@@ -77,18 +78,19 @@ The venues above are instruments with a dial on them. This one is not: the adapt
 points at Blend's live `TestnetV2` pool, and every number below is one it read from that
 pool on-chain.
 
-Blend's four reserves, as the adapters read them on-chain at ledger 6,481,600 — all of
-them above 92% utilisation, and two of them **past the pool's own 95% ceiling**:
+Blend's four reserves, read on-chain at ledger 6,495,517. Three are lent out past a 90%
+exit ceiling, and two of those **past the pool's own 95% ceiling**:
 
 | Reserve | Utilisation | Supply APY |
 |---|---|---|
-| XLM | 92.44% | 182.33% |
-| USDC | 92.05% | 27.38% |
-| wETH | **99.29%** | 1465.29% |
-| wBTC | **98.52%** | 1158.84% |
+| XLM | 92.49% | 182.62% |
+| USDC | 83.92% | 18.30% |
+| wETH | **97.01%** | 834.38% |
+| wBTC | **98.60%** | 1181.44% |
 
-A reserve paying 1465% that you cannot exit is the exact thing the covenant's exit rule
-is for, and it is live right now.
+A reserve paying 1181% that you cannot exit is the exact thing the covenant's exit rule
+is for, and it is live right now. These numbers move by the hour; `npm run survey` in
+`keeper/` reads them again.
 
 So: one vault, pointed at real Blend, and the only thing that changes is the owner's rule.
 
@@ -113,8 +115,8 @@ Blend failed on the ledger because the pool wrote 1,612 bytes where simulation h
 measured 1,584 a few seconds earlier. A failed transaction moves nothing, but it still
 costs its fee, so the budget now carries room for a pool that keeps moving.
 
-The adapter's own reads, straight from the chain at ledger 6,481,600: `apy_bps` returned
-18233 and `util_bps` returned 9244 — the same figures `keeper/src/rate.ts` computes off-chain, from two
+The XLM adapter's own reads, straight from the chain at ledger 6,481,600: `apy_bps`
+returned 18233 and `util_bps` returned 9244 — the same figures `keeper/src/rate.ts` computes off-chain, from two
 implementations that never see each other's work.
 
 Each depositor's share of the adapter is its own: the adapter counts the bTokens each
@@ -187,34 +189,33 @@ for one.
 
 Because a pool can pay well and still be a trap.
 
-Blend's `TestnetV2` USDC reserve, read over Soroban RPC on **Stellar testnet at ledger
-6,483,014**: 319,661 USDC supplied against 294,245 borrowed, which is **92.04% lent out**.
-Of every 100 USDC a depositor puts in, 8 are there to take back out. It pays 27.40% to
-suppliers, and nothing tells them that before they go in. Earlier in the hackathon the same
-reserve stood at 94.77%, a hair under the pool's own 95% ceiling.
+Blend's `TestnetV2` wBTC reserve, read over Soroban RPC on **Stellar testnet**: 13.64 wBTC
+supplied against 13.45 borrowed, **98.60% lent out**, past even the pool's own 95% ceiling.
+Of every 100 a depositor puts in, about 1 is there to take back out. It pays 1181% to
+suppliers, and nothing tells them that before they go in.
 
 Covenant reads that number itself, before it enters, and stops at the line you drew. Here
-is the keeper doing exactly that against the live pool — read-only, no keys, no signing:
+is the keeper doing exactly that against the live pool, for all four reserves — read-only,
+no keys, no signing:
 
 ```
 $ npm run survey
 
-Blend TestnetV2 · USDC
-ledger 6483014
+Blend TestnetV2, read live. A vault holding 100 of each asset, with the default
+covenant (cap 40.00%, exit ceiling 90.00%):
 
-  supplied        319,660.64 USDC
-  borrowed        294,244.7 USDC
-  utilisation     92.04%
-  pool's ceiling  95.00%
-  supply APY      27.40%
+  reserve          supplied        borrowed   lent out  pool max   supply APY   Covenant
+  XLM     203,941,290.89  188,638,392.27     92.49%    95.00%      182.62%   stays out
+  USDC        361,512.48      303,395.95     83.92%    95.00%       18.30%   would go in
+  wETH             248.7          241.28     97.01%    95.00%      834.38%   stays out
+  wBTC             13.64           13.45     98.60%    95.00%     1181.44%   stays out
 
-A vault holding 100 USDC, with the default covenant
-(cap 40.00%, exit ceiling 90.00%):
-
-  would stay put — no venue is both allowed and exitable right now
+ledger 6495517. "stays out" means lent out past the exit ceiling: you could get in,
+and not back out.
 ```
 
-27.40% on the table, and the answer is no. That is the whole argument in one screen.
+1181% on the table, and the answer is no; 18% in a reserve you can still leave, and the
+answer is yes. The rule is not against yield. It is against being stuck.
 
 ## The proof
 
@@ -298,21 +299,20 @@ move never costs a fee.
 It signs, too. Give it the router's key and a vault and it reads, decides and acts:
 
 ```
-$ KEEPER_SECRET=S… VAULT=C… npm run keep
+$ KEEPER_SECRET=S… VAULT=C… npm run keep -- --dry-run
 
-ledger 6481607 · vault CCELBR…4ZJE · 500 XLM
-  idle 350
-  CDQLAS…DSW6    182.33% apy   92.44% util  holding 0  (above your exit ceiling)
-  CBC2KY…LJMZ   1465.29% apy   99.29% util  holding 0  (above your exit ceiling)
-  CCR2HS…XTEX   1158.84% apy   98.52% util  holding 0  (above your exit ceiling)
-  CACNGD…KNDA     27.38% apy   92.05% util  holding 0  (above your exit ceiling)
+ledger 6495496 · vault CCELBR…4ZJE · 500 XLM
+  idle 300
+  CDQLAS…DSW6    182.62% apy   92.49% util  holding 0  (above your exit ceiling)
   CCBGDM…MPKU      5.00% apy   50.00% util  holding 0
-  CA5M7X…VEPW      9.00% apy   50.00% util  holding 150
-  → invest: 500000000 idle into 900 bps, 500000000 of room under the cap
-  ✓ https://stellar.expert/explorer/testnet/tx/1b317a3b…ec35
+  CA5M7X…VEPW      9.00% apy   50.00% util  holding 200
+  → invest: 2000000000 idle into 500 bps, 2000000000 of room under the cap
+  (dry run, nothing sent)
 ```
 
-That transaction is real. The key it holds is the router's, never the owner's: it cannot
+The 9% venue is at its 40% cap, so the next best room is the 5% one. Without `--dry-run`
+it signs and sends: the 200 XLM in the 9% venue got there that way, in
+[`1b317a3b…ec35`](https://stellar.expert/explorer/testnet/tx/1b317a3b33bdc31aa3764dab6e63f068938c7c5c707664e2b6cc54c8c910ec35). The key it holds is the router's, never the owner's: it cannot
 withdraw, cannot change the rules and cannot reach a venue the owner did not approve — and
 not because this program is careful, but because the contract refuses it. `--dry-run`
 decides without sending; `--watch` keeps going. Started with the owner's key, it refuses
@@ -329,10 +329,13 @@ legitimate run with transaction hashes, thirteen attacks refused by the deployed
 signed from a wallet, in English and Spanish.
 
 **Not done.** Nothing is audited. The `mock_venue` contracts pay no yield and exist only to
-drive the rules to their edges. Only XLM has been supplied to Blend; the other three
-reserves were read, not used.
+drive the rules to their edges. The vaults hold XLM, so only Blend's XLM reserve is on
+their lists; the other three reserves are read by the survey, never used. The contract
+itself does not yet check that a venue lends the vault's own asset: today the owner's
+allowlist is what keeps a USDC reserve away from an XLM vault.
 
-**Next.** A real-asset vault once the pools have room to exit.
+**Next.** A venue's asset checked against the vault's at `set_rules`, and a vault in an
+asset whose pool has room to exit.
 
 ## Licence
 

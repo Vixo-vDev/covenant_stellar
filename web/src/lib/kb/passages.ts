@@ -639,19 +639,28 @@ export const PASSAGES: Passage[] = [
   "file": "covenant-04-common-questions.pdf",
   "section": "What is Blend?",
   "keywords": "blend, blend protocol, lending pool, what is blend, real pool",
-  "text": "Blend is a lending protocol on the Stellar network. People deposit into its pools and earn interest from those who borrow. Covenant connects to Blend's real pools on the test network, and the site shows their yield and how much they have lent out, read live."
+  "text": "Blend is a lending protocol on the Stellar network. People deposit into its pools and earn interest from those who borrow. Covenant connects to Blend's real XLM pool on the test network, and the site shows its yield and how much it has lent out, read live."
  },
  {
   "id": "en-04-12",
   "lang": "en",
   "guide": "Common questions",
   "file": "covenant-04-common-questions.pdf",
-  "section": "What are the test venues?",
-  "keywords": "test venues, mock venue, fake pool, test pool, why test venues",
-  "text": "Besides Blend's real pools, the example vault includes test venues created by the project. They show the rules at work in every case, because their yield and how much they have lent out can be adjusted. They earn no real yield. On the site they are labelled \"Test\"."
+  "section": "Why is only Blend's XLM pool shown?",
+  "keywords": "why only xlm pool, usdc, weth, wbtc, other assets, other pools, blend reserves, different asset",
+  "text": "Because the vault holds XLM. Blend also has USDC, wETH and wBTC pools, but they lend other assets: they could not take the vault's XLM. That is why they are not on its allowlist. Covenant does read their rates for its market studies, but the bot would never try to use them."
  },
  {
   "id": "en-04-13",
+  "lang": "en",
+  "guide": "Common questions",
+  "file": "covenant-04-common-questions.pdf",
+  "section": "What are the test venues?",
+  "keywords": "test venues, mock venue, fake pool, test pool, why test venues",
+  "text": "Besides Blend's real XLM pool, the example vault includes test venues created by the project. They show the rules at work in every case, because their yield and how much they have lent out can be adjusted. They earn no real yield. On the site they are labelled \"Test\"."
+ },
+ {
+  "id": "en-04-14",
   "lang": "en",
   "guide": "Common questions",
   "file": "covenant-04-common-questions.pdf",
@@ -660,7 +669,7 @@ export const PASSAGES: Passage[] = [
   "text": "No. Covenant is experimental software on a test network. Nothing on the site, in these guides or from the assistant is financial or investment advice."
  },
  {
-  "id": "en-04-14",
+  "id": "en-04-15",
   "lang": "en",
   "guide": "Common questions",
   "file": "covenant-04-common-questions.pdf",
@@ -669,7 +678,7 @@ export const PASSAGES: Passage[] = [
   "text": "Every signed move is recorded on the Stellar network and can be checked on StellarExpert from the receipts on the overview page. Refusals can be checked in the Venues section, which asks the network live. The full code is open and can be read on GitHub."
  },
  {
-  "id": "en-04-15",
+  "id": "en-04-16",
   "lang": "en",
   "guide": "Common questions",
   "file": "covenant-04-common-questions.pdf",
@@ -774,19 +783,28 @@ export const PASSAGES: Passage[] = [
   "file": "covenant-04-preguntas-frecuentes.pdf",
   "section": "¿Qué es Blend?",
   "keywords": "blend, blend protocol, lending pool, what is blend, real pool",
-  "text": "Blend es un protocolo de préstamos en la red Stellar. Las personas depositan en sus albercas y reciben intereses de quienes piden prestado. Covenant se conecta a las albercas reales de Blend en la red de pruebas, y la página muestra su rendimiento y cuánto tienen prestado, leídos en vivo."
+  "text": "Blend es un protocolo de préstamos en la red Stellar. Las personas depositan en sus albercas y reciben intereses de quienes piden prestado. Covenant se conecta a la alberca real de XLM de Blend en la red de pruebas, y la página muestra su rendimiento y cuánto tiene prestado, leídos en vivo."
  },
  {
   "id": "es-04-12",
   "lang": "es",
   "guide": "Preguntas frecuentes",
   "file": "covenant-04-preguntas-frecuentes.pdf",
-  "section": "¿Qué son los venues de prueba?",
-  "keywords": "test venues, mock venue, fake pool, test pool, why test venues",
-  "text": "Además de las albercas reales de Blend, la bóveda de ejemplo incluye venues de prueba creados por el proyecto. Sirven para demostrar las reglas en todos sus casos, porque se puede ajustar su rendimiento y su nivel de préstamo. No generan rendimiento real. En la página están marcados como \"Prueba\"."
+  "section": "¿Por qué solo aparece la alberca de XLM de Blend?",
+  "keywords": "why only xlm pool, usdc, weth, wbtc, other assets, other pools, blend reserves, different asset",
+  "text": "Porque la bóveda guarda XLM. Blend también tiene albercas de USDC, wETH y wBTC, pero prestan otros activos: no podrían recibir los XLM de la bóveda. Por eso no están en su lista permitida. Covenant sí lee sus tasas para sus estudios del mercado, pero el bot nunca intentaría usarlas."
  },
  {
   "id": "es-04-13",
+  "lang": "es",
+  "guide": "Preguntas frecuentes",
+  "file": "covenant-04-preguntas-frecuentes.pdf",
+  "section": "¿Qué son los venues de prueba?",
+  "keywords": "test venues, mock venue, fake pool, test pool, why test venues",
+  "text": "Además de la alberca real de XLM de Blend, la bóveda de ejemplo incluye venues de prueba creados por el proyecto. Sirven para demostrar las reglas en todos sus casos, porque se puede ajustar su rendimiento y su nivel de préstamo. No generan rendimiento real. En la página están marcados como \"Prueba\"."
+ },
+ {
+  "id": "es-04-14",
   "lang": "es",
   "guide": "Preguntas frecuentes",
   "file": "covenant-04-preguntas-frecuentes.pdf",
@@ -795,7 +813,7 @@ export const PASSAGES: Passage[] = [
   "text": "No. Covenant es software experimental en una red de pruebas. Nada en la página, en esta documentación ni en el asistente constituye asesoría financiera o de inversión."
  },
  {
-  "id": "es-04-14",
+  "id": "es-04-15",
   "lang": "es",
   "guide": "Preguntas frecuentes",
   "file": "covenant-04-preguntas-frecuentes.pdf",
@@ -804,7 +822,7 @@ export const PASSAGES: Passage[] = [
   "text": "Cada movimiento firmado queda en la red Stellar y se puede revisar en StellarExpert desde los recibos de la página de inicio. Los rechazos se comprueban con la sección Venues, que consulta a la red en vivo. El código completo es abierto y se puede leer en GitHub."
  },
  {
-  "id": "es-04-15",
+  "id": "es-04-16",
   "lang": "es",
   "guide": "Preguntas frecuentes",
   "file": "covenant-04-preguntas-frecuentes.pdf",

@@ -60,12 +60,17 @@ Nothing. Covenant charges no fee for use, on yield or on withdrawal. The only ch
 ## What is Blend?
 <!-- keywords: blend, blend protocol, lending pool, what is blend, real pool -->
 
-Blend is a lending protocol on the Stellar network. People deposit into its pools and earn interest from those who borrow. Covenant connects to Blend's real pools on the test network, and the site shows their yield and how much they have lent out, read live.
+Blend is a lending protocol on the Stellar network. People deposit into its pools and earn interest from those who borrow. Covenant connects to Blend's real XLM pool on the test network, and the site shows its yield and how much it has lent out, read live.
+
+## Why is only Blend's XLM pool shown?
+<!-- keywords: why only xlm pool, usdc, weth, wbtc, other assets, other pools, blend reserves, different asset -->
+
+Because the vault holds XLM. Blend also has USDC, wETH and wBTC pools, but they lend other assets: they could not take the vault's XLM. That is why they are not on its allowlist. Covenant does read their rates for its market studies, but the bot would never try to use them.
 
 ## What are the test venues?
 <!-- keywords: test venues, mock venue, fake pool, test pool, why test venues -->
 
-Besides Blend's real pools, the example vault includes test venues created by the project. They show the rules at work in every case, because their yield and how much they have lent out can be adjusted. They earn no real yield. On the site they are labelled "Test".
+Besides Blend's real XLM pool, the example vault includes test venues created by the project. They show the rules at work in every case, because their yield and how much they have lent out can be adjusted. They earn no real yield. On the site they are labelled "Test".
 
 ## Is this financial advice?
 <!-- keywords: financial advice, investment advice, should I invest, recommendation -->

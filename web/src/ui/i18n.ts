@@ -305,7 +305,7 @@ const en: Copy = {
     items: [
       { q: "Can the bot steal my money?", a: "No. It can only move funds between pools you approved. It can't withdraw." },
       { q: "What if Covenant disappears?", a: "Your withdrawal is a contract call. It works without us." },
-      { q: "Why refuse a pool paying 1,400%?", a: "Because it's 99% lent out. You'd get in and couldn't get out." },
+      { q: "Why refuse a pool paying over 100%?", a: "Because it's more than 90% lent out. You'd get in and couldn't get out." },
       { q: "Is this financial advice?", a: "No. It's experimental testnet software. Not audited." },
     ],
   },
@@ -500,7 +500,7 @@ const es: Copy = {
     items: [
       { q: "¿El bot puede robarme?", a: "No. Solo mueve fondos entre albercas que aprobaste. No puede retirar." },
       { q: "¿Y si Covenant desaparece?", a: "Tu retiro es una llamada al contrato. Funciona sin nosotros." },
-      { q: "¿Por qué rechaza una alberca que paga 1,400%?", a: "Porque tiene prestado el 99%. Entrarías y no podrías salir." },
+      { q: "¿Por qué rechaza una alberca que paga más de 100%?", a: "Porque tiene prestado más del 90%. Entrarías y no podrías salir." },
       { q: "¿Es asesoría financiera?", a: "No. Es software experimental en testnet. Sin auditar." },
     ],
   },
