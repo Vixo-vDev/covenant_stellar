@@ -17,6 +17,7 @@ import { Position } from "./ui/pages/Position";
 import { Venues, readStoredProbe } from "./ui/pages/Venues";
 import { useConnection, useVault, useVenueVerdicts } from "./ui/useVault";
 import { Assistant } from "./ui/components/Assistant";
+import { CAN_TRY, ModeBar, TryFlow, startTry } from "./ui/components/TryIt";
 import { APP_COPY, LangContext, WalletContext, useA } from "./ui/app-copy";
 import { LiveCursor } from "./ui/cursor";
 import "./ui/styles.css";
@@ -199,6 +200,8 @@ export function App({ chain, vault }: { chain: Chain; vault: Address }) {
         </div>
       </header>
 
+      <ModeBar explorer={(id) => chain.explorerContract(id)} />
+
       {inApp && state && delegationLive(state) ? (
         <div className="standing">
           <div className="standing-inner">
@@ -230,6 +233,7 @@ export function App({ chain, vault }: { chain: Chain; vault: Address }) {
       <SiteFooter t={t} explorer={chain.explorerContract(vault)} />
 
       <Assistant />
+      <TryFlow />
 
       {connecting ? (
         <ConnectModal
@@ -237,6 +241,10 @@ export function App({ chain, vault }: { chain: Chain; vault: Address }) {
           busy={connection.connecting}
           error={connection.error ? a.wallet[connection.error] : null}
           onConnect={connection.connect}
+          onTry={() => {
+            setConnecting(false);
+            startTry();
+          }}
           onClose={() => setConnecting(false)}
         />
       ) : null}
@@ -251,14 +259,17 @@ function ConnectModal({
   busy,
   error,
   onConnect,
+  onTry,
   onClose,
 }: {
   t: Copy;
   busy: boolean;
   error: string | null;
   onConnect: () => void;
+  onTry: () => void;
   onClose: () => void;
 }) {
+  const a = useA();
   return (
     <Modal
       title={t.connect.title}
@@ -284,6 +295,14 @@ function ConnectModal({
           {t.connect.later}
         </Button>
       </div>
+      {CAN_TRY ? (
+        <div className="connect-try">
+          <p>
+            <strong>{a.tryIt.or}</strong> {a.tryIt.pitch}
+          </p>
+          <Button onClick={onTry}>{a.tryIt.button}</Button>
+        </div>
+      ) : null}
     </Modal>
   );
 }

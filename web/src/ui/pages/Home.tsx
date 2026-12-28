@@ -26,7 +26,8 @@ import { REPO } from "../i18n";
 import { Vows } from "../components/Vows";
 import { ReceiptRing } from "../components/ReceiptRing";
 import { prefersReducedMotion, useCountUp, useReveal, useSeen, useTween } from "../motion";
-import { useLangCode, venueName } from "../app-copy";
+import { useA, useLangCode, venueName } from "../app-copy";
+import { CAN_TRY, startTry } from "../components/TryIt";
 import { evaluateInvest, totalOf } from "../rules";
 
 /** What the landing page tests every venue with: 100 XLM, a sum a person would try. */
@@ -48,6 +49,7 @@ export function Home({
   go: (route: "venues" | "position") => void;
 }) {
   const root = useRef<HTMLDivElement | null>(null);
+  const a = useA();
   useReveal(root, [!!state, t]);
 
   const verdicts = useMemo(() => {
@@ -109,6 +111,14 @@ export function Home({
             </div>
             <p className="hero-note" data-reveal style={{ "--i": 6 } as React.CSSProperties}>
               {t.hero.note}
+              {CAN_TRY ? (
+                <>
+                  {" · "}
+                  <button type="button" className="link-button" onClick={startTry}>
+                    {a.tryIt.button}
+                  </button>
+                </>
+              ) : null}
             </p>
           </div>
           <div className="hero-card" data-reveal style={{ "--i": 3 } as React.CSSProperties}>

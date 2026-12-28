@@ -233,6 +233,26 @@ export interface AppCopy {
   };
   standing: { short: (r: string, left: string) => string };
   wallet: { needed: string; noAnswer: string; noWallet: string };
+  tryIt: {
+    button: string;
+    or: string;
+    pitch: string;
+    title: string;
+    desc: string;
+    steps: { key: string; fund: string; vault: string };
+    keyNote: string;
+    failFund: string;
+    failVault: string;
+    retry: string;
+    sim: string;
+    cancel: string;
+    sandboxBar: (owner: string) => string;
+    sandboxSub: string;
+    yourVault: string;
+    simBar: string;
+    simSub: string;
+    leave: string;
+  };
   assistant: {
     open: string;
     title: string;
@@ -511,6 +531,30 @@ const en: AppCopy = {
   },
   standing: { short: (r, l) => `Router ${r} active · ${l} left` },
   wallet: { needed: "Connect a wallet to sign this.", noAnswer: "The wallet did not answer. Unlock it and try again.", noWallet: "There is no Stellar wallet ready in this browser. Install Freighter, switch it to Testnet, and try again." },
+  tryIt: {
+    button: "Try it without a wallet",
+    or: "No wallet?",
+    pitch: "We make you a test wallet and a vault of your own on testnet. Every action is a real transaction.",
+    title: "Setting up your test vault",
+    desc: "A throwaway wallet and a vault of your own, on Stellar's test network.",
+    steps: {
+      key: "Creating a test key in this browser",
+      fund: "Getting 10,000 test XLM from Friendbot",
+      vault: "Deploying your vault with the example rules",
+    },
+    keyNote: "The key lives only in this tab and has no real value. Close the tab and it is gone.",
+    failFund: "Friendbot did not answer. It may be busy; try again in a minute.",
+    failVault: "The vault could not be deployed just now.",
+    retry: "Try again",
+    sim: "Use the simulation instead",
+    cancel: "Cancel",
+    sandboxBar: (o) => `Test wallet ${o} · testnet only`,
+    sandboxSub: "Your own vault: every action is a real transaction on the test network.",
+    yourVault: "Your vault on Stellar Expert",
+    simBar: "Simulation",
+    simSub: "Nothing is sent to the network.",
+    leave: "Leave",
+  },
   assistant: {
     open: "Ask the assistant",
     title: "Covenant assistant",
@@ -794,6 +838,30 @@ const es: AppCopy = {
   },
   standing: { short: (r, l) => `Router ${r} activo · quedan ${l}` },
   wallet: { needed: "Conecta una wallet para firmar esto.", noAnswer: "La wallet no respondió. Desbloquéala e intenta de nuevo.", noWallet: "No hay una wallet de Stellar lista en este navegador. Instala Freighter, cámbiala a Testnet e intenta de nuevo." },
+  tryIt: {
+    button: "Probar sin wallet",
+    or: "¿Sin wallet?",
+    pitch: "Le creamos una wallet de prueba y su propia bóveda en testnet. Cada acción es una transacción real.",
+    title: "Preparando su bóveda de prueba",
+    desc: "Una wallet desechable y una bóveda propia, en la red de pruebas de Stellar.",
+    steps: {
+      key: "Creando una llave de prueba en este navegador",
+      fund: "Pidiendo 10,000 XLM de prueba a Friendbot",
+      vault: "Desplegando su bóveda con las reglas de ejemplo",
+    },
+    keyNote: "La llave vive solo en esta pestaña y no tiene valor real. Al cerrarla, se pierde.",
+    failFund: "Friendbot no respondió. Puede estar saturado; intente de nuevo en un minuto.",
+    failVault: "No se pudo desplegar la bóveda en este momento.",
+    retry: "Reintentar",
+    sim: "Usar el modo simulado",
+    cancel: "Cancelar",
+    sandboxBar: (o) => `Wallet de prueba ${o} · solo testnet`,
+    sandboxSub: "Su propia bóveda: cada acción es una transacción real en la red de pruebas.",
+    yourVault: "Su bóveda en Stellar Expert",
+    simBar: "Modo simulado",
+    simSub: "Nada se envía a la red.",
+    leave: "Salir",
+  },
   assistant: {
     open: "Preguntar al asistente",
     title: "Asistente de Covenant",

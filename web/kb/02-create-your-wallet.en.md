@@ -10,7 +10,7 @@ lang: en
 
 A wallet is an app that keeps the keys to your Stellar account and lets you sign transactions. Signing is how you give your authorisation: nothing leaves your account without your signature.
 
-In Covenant, a wallet is only needed to act: to deposit, withdraw, change rules, delegate a router or revoke it. To look at the vault, check the venues or review the receipts, you do not need a wallet at all.
+In Covenant, a wallet is only needed to act: to deposit, withdraw, change rules, delegate a router or revoke it. To look at the vault, check the venues or review the receipts, you do not need a wallet at all. And to try the actions without installing anything, there is the "Try it without a wallet" button, described in the guide "Using the demo".
 
 Covenant will never ask for your secret key or your recovery phrase. Every action opens your wallet so that you can read and approve what you are about to sign. If any site asks for your recovery phrase, close it.
 

@@ -33,12 +33,14 @@ The router loses its permission immediately: its next attempt is already refused
 ## Do I need a wallet to use the site?
 <!-- keywords: do I need a wallet, without wallet, browse without wallet, view only -->
 
-Not to look around. You can see the vault, check the venues and review the receipts without connecting anything. A wallet is only needed to sign actions, and those actions can only be taken by the owner of the vault. The guide "Creating and preparing your wallet" explains the process step by step.
+Not to look around. You can see the vault, check the venues and review the receipts without connecting anything. To take actions without installing anything, use "Try it without a wallet", which makes you a test wallet and a vault of your own. If you would rather use a wallet of your own, the guide "Creating and preparing your wallet" explains the process step by step.
 
 ## Why can't I sign in the example vault?
 <!-- keywords: cannot sign, example vault, not authorised, must be authorised by, other address, demo vault owner -->
 
 Because the example vault belongs to the project's account, and the contract only lets its owner deposit, withdraw or change rules. If another wallet tries, the page explains that the action must be authorised by another address. That is the contract's protection at work: nobody but the owner can move or change their vault.
+
+To try those actions, use "Try it without a wallet": the page makes you a test wallet and a vault of your own on the test network, with nothing to install.
 
 ## Is the money real?
 <!-- keywords: real money, testnet, test money, value, mainnet, worth -->

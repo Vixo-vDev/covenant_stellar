@@ -19,6 +19,26 @@ Anyone can, without a wallet:
 
 Actions that need a signature (depositing, withdrawing, changing rules, delegating or revoking) can only be done by the owner of that vault. If you connect your wallet and try one of them, the page will explain that the action must be authorised by another address. That is not a fault: it is exactly what the contract protects.
 
+To take all of those actions yourself, use "Try it without a wallet" (next section).
+
+## Trying it without a wallet
+<!-- keywords: try without wallet, test wallet, sandbox, own vault, no wallet, try it, demo actions, simulation, probar sin wallet -->
+
+The "Try it without a wallet" button lets you use Covenant end to end without installing anything. It is on the overview page, below the main buttons, and in the "Connect wallet" window.
+
+When you use it, the page:
+
+1. Creates a test key in your browser.
+2. Gets 10,000 test XLM from Friendbot.
+3. Deploys a vault of your own, with the same contract and the same example rules.
+4. Opens your vault, already connected.
+
+From there you can deposit, withdraw, change rules, delegate a router and revoke it. Every action is a real transaction on the test network, which you can open on StellarExpert. A bar at the top reminds you that you are using a test wallet and links to your vault.
+
+The key lives only in that tab and has no real value: close the tab and it is gone. To go back to the example vault, use "Leave" in the top bar.
+
+If Friendbot does not answer, the page says so and offers to try again or to use the simulation. In the simulation everything works the same way, but nothing is sent to the network.
+
 ## Getting around
 <!-- keywords: navigation, menu, pages, sections, language, spanish, english, layout -->
 

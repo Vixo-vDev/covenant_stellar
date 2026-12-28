@@ -46,7 +46,7 @@ import {
 } from "./chain/net";
 import { venueIdentity } from "./chain/venues";
 import { padResources } from "./chain/pad";
-import { WalletLink, WalletUnavailable, remembered } from "./chain/wallet";
+import { WalletLink, WalletUnavailable, remembered , type WalletLike } from "./chain/wallet";
 
 export { VENUE_DIRECTORY, venueIdentity } from "./chain/venues";
 export type { VenueIdentity } from "./chain/venues";
@@ -64,6 +64,8 @@ export interface ChainOptions {
   simSource?: string;
   /** How long to wait for a submitted transaction to close, in seconds. */
   confirmTimeout?: number;
+  /** Sign with something other than the wallet kit: the test wallet. */
+  wallet?: WalletLike;
 }
 
 export function createChain(opts: ChainOptions = {}): Chain {
@@ -74,7 +76,7 @@ export function createChain(opts: ChainOptions = {}): Chain {
       opts.networkPassphrase ?? (network === "mainnet" ? Networks.PUBLIC : Networks.TESTNET),
     simSource: opts.simSource,
   });
-  const wallet = new WalletLink(net.networkPassphrase);
+  const wallet: WalletLike = opts.wallet ?? new WalletLink(net.networkPassphrase);
   const confirmTimeout = opts.confirmTimeout ?? 45;
 
   // Survives a page reload; the wallet is re-opened lazily on the next signature.

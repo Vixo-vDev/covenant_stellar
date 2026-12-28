@@ -33,12 +33,14 @@ El router pierde el permiso de inmediato: su siguiente intento ya es rechazado. 
 ## ¿Necesito una wallet para usar la página?
 <!-- keywords: do I need a wallet, without wallet, browse without wallet, view only -->
 
-No para mirar. Puede ver la bóveda, consultar los venues y revisar los recibos sin conectar nada. La wallet solo hace falta para firmar acciones, y esas acciones solo las puede hacer la dueña de la bóveda. La guía "Crear y preparar su wallet" explica el proceso paso a paso.
+No para mirar. Puede ver la bóveda, consultar los venues y revisar los recibos sin conectar nada. Para hacer acciones sin instalar nada, use "Probar sin wallet", que le crea una wallet de prueba y su propia bóveda. Si prefiere usar una wallet propia, la guía "Crear y preparar su wallet" explica el proceso paso a paso.
 
 ## ¿Por qué no puedo firmar en la bóveda de ejemplo?
 <!-- keywords: cannot sign, example vault, not authorised, must be authorised by, other address, demo vault owner -->
 
 Porque la bóveda de ejemplo pertenece a la cuenta del proyecto, y el contrato solo permite que su dueña deposite, retire o cambie reglas. Si otra wallet lo intenta, la página explica que la acción debe autorizarla otra dirección. Es la protección del contrato funcionando: nadie más que la dueña puede mover o cambiar su bóveda.
+
+Para probar esas acciones, use "Probar sin wallet": la página le crea una wallet de prueba y una bóveda propia en la red de pruebas, sin instalar nada.
 
 ## ¿El dinero es real?
 <!-- keywords: real money, testnet, test money, value, mainnet, worth -->

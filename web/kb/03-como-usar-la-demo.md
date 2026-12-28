@@ -19,6 +19,26 @@ Cualquier persona puede, sin wallet:
 
 Las acciones que requieren firma (depositar, retirar, cambiar reglas, delegar o revocar) solo las puede hacer la dueña de esa bóveda. Si usted conecta su wallet e intenta una de ellas, la página le explicará que la acción la debe autorizar otra dirección. Esto no es un error: es justamente lo que el contrato protege.
 
+Para hacer todas esas acciones usted mismo, use "Probar sin wallet" (siguiente sección).
+
+## Probar sin wallet
+<!-- keywords: try without wallet, test wallet, sandbox, own vault, no wallet, try it, demo actions, probar sin wallet, wallet de prueba, modo simulado, simulation -->
+
+El botón "Probar sin wallet" le permite usar Covenant de punta a punta sin instalar nada. Está en la página de inicio, debajo de los botones principales, y en la ventana de "Conectar wallet".
+
+Al usarlo, la página:
+
+1. Crea una llave de prueba en su navegador.
+2. Pide 10,000 XLM de prueba a Friendbot.
+3. Despliega una bóveda propia para usted, con el mismo contrato y las mismas reglas de ejemplo.
+4. Abre su bóveda, ya conectada.
+
+Desde ahí puede depositar, retirar, cambiar reglas, delegar un router y revocarlo. Cada acción es una transacción real en la red de pruebas, que puede abrir en StellarExpert. Una franja en la parte superior le recuerda que usa una wallet de prueba e incluye el enlace a su bóveda.
+
+La llave vive solo en esa pestaña y no tiene valor real: al cerrarla, se pierde. Para volver a la bóveda de ejemplo, use "Salir" en la franja superior.
+
+Si Friendbot no responde, la página lo indica y le ofrece reintentar o usar el modo simulado. En el modo simulado todo funciona igual, pero nada se envía a la red.
+
 ## Navegación general
 <!-- keywords: navigation, menu, pages, sections, language, spanish, english, layout -->
 

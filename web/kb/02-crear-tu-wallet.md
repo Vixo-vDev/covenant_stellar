@@ -10,7 +10,7 @@ file: covenant-02-crear-tu-wallet.pdf
 
 Una wallet es una aplicación que guarda las llaves de su cuenta en Stellar y le permite firmar transacciones. Firmar equivale a dar su autorización: nada se mueve desde su cuenta sin su firma.
 
-En Covenant, la wallet solo hace falta para actuar: depositar, retirar, cambiar reglas, delegar un router o revocarlo. Para mirar la bóveda, consultar los venues o revisar los recibos no se necesita ninguna wallet.
+En Covenant, la wallet solo hace falta para actuar: depositar, retirar, cambiar reglas, delegar un router o revocarlo. Para mirar la bóveda, consultar los venues o revisar los recibos no se necesita ninguna wallet. Y para probar las acciones sin instalar nada, existe el botón "Probar sin wallet", descrito en la guía "Cómo usar la demo".
 
 Covenant nunca le pedirá su llave secreta ni su frase de recuperación. Cada acción abre su wallet para que usted lea y apruebe lo que va a firmar. Si algún sitio le pide su frase de recuperación, ciérrelo.
 

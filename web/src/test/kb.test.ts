@@ -155,3 +155,14 @@ describe("A4 · the answer is grounded in the guides and follows the conversatio
     expect(refused.answer).toMatch(/Friendbot/);
   });
 });
+
+describe("A6 · newcomers are pointed to the test wallet", () => {
+  it.each([
+    ["¿Cómo pruebo sin wallet?", "es"],
+    ["¿Puedo depositar sin instalar una wallet?", "es"],
+    ["How can I try it without a wallet?", "en"],
+  ] as const)("%s", (q, lang) => {
+    const hits = search(index, q, [], 3, lang);
+    expect(hits.some((h) => /wallet de prueba|Probar sin wallet|without a wallet/i.test(h.passage.text + h.passage.section))).toBe(true);
+  });
+});

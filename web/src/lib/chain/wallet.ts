@@ -72,7 +72,14 @@ function forget() {
   s?.removeItem(REMEMBERED_WALLET);
 }
 
-export class WalletLink {
+/** What the chain needs from a wallet: the kit below, or the test wallet (sandbox.ts). */
+export interface WalletLike {
+  connect(): Promise<Address>;
+  sign(xdrEnvelope: string, address: Address): Promise<string>;
+  disconnect(): Promise<void>;
+}
+
+export class WalletLink implements WalletLike {
   private kit: Kit | null = null;
   private loading: Promise<Kit> | null = null;
 

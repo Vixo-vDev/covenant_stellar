@@ -10,7 +10,7 @@ cargo test
 ```
 
 48 tests across three contracts, seventeen of them attacks that must fail. No network, no
-toolchain beyond Rust. The keeper adds 24 (`cd keeper && npm test`) and the web 42
+toolchain beyond Rust. The keeper adds 24 (`cd keeper && npm test`) and the web 45
 (`cd web && npx vitest run src/test`).
 
 ```bash
@@ -69,6 +69,12 @@ cd web && npm install
 npm run dev                 # the live testnet vault; connect a wallet to sign
 VITE_MOCK=1 npm run dev     # a simulated vault in the browser, no wallet needed
 ```
+
+To act on the page without a wallet, open it with `?try=1` (or press "Try it without a
+wallet"): it mints a throwaway testnet key in the browser, funds it from Friendbot, deploys
+a vault of your own and opens it connected. Deposits, rule changes, delegation, revocation
+and withdrawals there are real testnet transactions; each confirmation links to
+StellarExpert. If Friendbot is down it offers the simulated vault instead, and says so.
 
 The assistant (bottom right) answers from the user guides in `web/public/docs`, in English
 or Spanish depending on how the question is written.

@@ -153,7 +153,7 @@ export const PASSAGES: Passage[] = [
   "file": "covenant-02-crear-tu-wallet.pdf",
   "section": "Qué es una wallet y para qué la necesita",
   "keywords": "wallet, what is a wallet, why do I need, sign, signature, keys, account",
-  "text": "Una wallet es una aplicación que guarda las llaves de su cuenta en Stellar y le permite firmar transacciones. Firmar equivale a dar su autorización: nada se mueve desde su cuenta sin su firma.\n\nEn Covenant, la wallet solo hace falta para actuar: depositar, retirar, cambiar reglas, delegar un router o revocarlo. Para mirar la bóveda, consultar los venues o revisar los recibos no se necesita ninguna wallet.\n\nCovenant nunca le pedirá su llave secreta ni su frase de recuperación. Cada acción abre su wallet para que usted lea y apruebe lo que va a firmar. Si algún sitio le pide su frase de recuperación, ciérrelo."
+  "text": "Una wallet es una aplicación que guarda las llaves de su cuenta en Stellar y le permite firmar transacciones. Firmar equivale a dar su autorización: nada se mueve desde su cuenta sin su firma.\n\nEn Covenant, la wallet solo hace falta para actuar: depositar, retirar, cambiar reglas, delegar un router o revocarlo. Para mirar la bóveda, consultar los venues o revisar los recibos no se necesita ninguna wallet. Y para probar las acciones sin instalar nada, existe el botón \"Probar sin wallet\", descrito en la guía \"Cómo usar la demo\".\n\nCovenant nunca le pedirá su llave secreta ni su frase de recuperación. Cada acción abre su wallet para que usted lea y apruebe lo que va a firmar. Si algún sitio le pide su frase de recuperación, ciérrelo."
  },
  {
   "id": "es-02-2",
@@ -234,7 +234,7 @@ export const PASSAGES: Passage[] = [
   "file": "covenant-02-create-your-wallet.pdf",
   "section": "What a wallet is and why you need one",
   "keywords": "wallet, what is a wallet, why do I need, sign, signature, keys, account",
-  "text": "A wallet is an app that keeps the keys to your Stellar account and lets you sign transactions. Signing is how you give your authorisation: nothing leaves your account without your signature.\n\nIn Covenant, a wallet is only needed to act: to deposit, withdraw, change rules, delegate a router or revoke it. To look at the vault, check the venues or review the receipts, you do not need a wallet at all.\n\nCovenant will never ask for your secret key or your recovery phrase. Every action opens your wallet so that you can read and approve what you are about to sign. If any site asks for your recovery phrase, close it."
+  "text": "A wallet is an app that keeps the keys to your Stellar account and lets you sign transactions. Signing is how you give your authorisation: nothing leaves your account without your signature.\n\nIn Covenant, a wallet is only needed to act: to deposit, withdraw, change rules, delegate a router or revoke it. To look at the vault, check the venues or review the receipts, you do not need a wallet at all. And to try the actions without installing anything, there is the \"Try it without a wallet\" button, described in the guide \"Using the demo\".\n\nCovenant will never ask for your secret key or your recovery phrase. Every action opens your wallet so that you can read and approve what you are about to sign. If any site asks for your recovery phrase, close it."
  },
  {
   "id": "en-02-2",
@@ -315,10 +315,19 @@ export const PASSAGES: Passage[] = [
   "file": "covenant-03-como-usar-la-demo.pdf",
   "section": "Cómo funciona la demo pública",
   "keywords": "demo, public demo, example vault, read only, who can sign, what can I do, how does the demo work",
-  "text": "La página de Covenant abre una bóveda de ejemplo que existe de verdad en la red de pruebas de Stellar. Todo lo que ve se lee en vivo de la red: el saldo, dónde está trabajando el dinero, las reglas y el permiso del router.\n\nCualquier persona puede, sin wallet:\n\n- Ver el saldo y la distribución del dinero.\n- Consultar a la red qué pasaría si el bot intentara meter dinero en cada venue.\n- Revisar las reglas y el estado del router.\n- Abrir los recibos y las transacciones en StellarExpert.\n\nLas acciones que requieren firma (depositar, retirar, cambiar reglas, delegar o revocar) solo las puede hacer la dueña de esa bóveda. Si usted conecta su wallet e intenta una de ellas, la página le explicará que la acción la debe autorizar otra dirección. Esto no es un error: es justamente lo que el contrato protege."
+  "text": "La página de Covenant abre una bóveda de ejemplo que existe de verdad en la red de pruebas de Stellar. Todo lo que ve se lee en vivo de la red: el saldo, dónde está trabajando el dinero, las reglas y el permiso del router.\n\nCualquier persona puede, sin wallet:\n\n- Ver el saldo y la distribución del dinero.\n- Consultar a la red qué pasaría si el bot intentara meter dinero en cada venue.\n- Revisar las reglas y el estado del router.\n- Abrir los recibos y las transacciones en StellarExpert.\n\nLas acciones que requieren firma (depositar, retirar, cambiar reglas, delegar o revocar) solo las puede hacer la dueña de esa bóveda. Si usted conecta su wallet e intenta una de ellas, la página le explicará que la acción la debe autorizar otra dirección. Esto no es un error: es justamente lo que el contrato protege.\n\nPara hacer todas esas acciones usted mismo, use \"Probar sin wallet\" (siguiente sección)."
  },
  {
   "id": "es-03-2",
+  "lang": "es",
+  "guide": "Cómo usar la demo",
+  "file": "covenant-03-como-usar-la-demo.pdf",
+  "section": "Probar sin wallet",
+  "keywords": "try without wallet, test wallet, sandbox, own vault, no wallet, try it, demo actions, probar sin wallet, wallet de prueba, modo simulado, simulation",
+  "text": "El botón \"Probar sin wallet\" le permite usar Covenant de punta a punta sin instalar nada. Está en la página de inicio, debajo de los botones principales, y en la ventana de \"Conectar wallet\".\n\nAl usarlo, la página:\n\n1. Crea una llave de prueba en su navegador.\n2. Pide 10,000 XLM de prueba a Friendbot.\n3. Despliega una bóveda propia para usted, con el mismo contrato y las mismas reglas de ejemplo.\n4. Abre su bóveda, ya conectada.\n\nDesde ahí puede depositar, retirar, cambiar reglas, delegar un router y revocarlo. Cada acción es una transacción real en la red de pruebas, que puede abrir en StellarExpert. Una franja en la parte superior le recuerda que usa una wallet de prueba e incluye el enlace a su bóveda.\n\nLa llave vive solo en esa pestaña y no tiene valor real: al cerrarla, se pierde. Para volver a la bóveda de ejemplo, use \"Salir\" en la franja superior.\n\nSi Friendbot no responde, la página lo indica y le ofrece reintentar o usar el modo simulado. En el modo simulado todo funciona igual, pero nada se envía a la red."
+ },
+ {
+  "id": "es-03-3",
   "lang": "es",
   "guide": "Cómo usar la demo",
   "file": "covenant-03-como-usar-la-demo.pdf",
@@ -327,7 +336,7 @@ export const PASSAGES: Passage[] = [
   "text": "La página tiene cuatro secciones, en el menú superior:\n\n- Inicio: presentación de Covenant, la explicación de las reglas y los recibos.\n- Posición: el saldo de la bóveda y dónde está el dinero.\n- Venues: los lugares donde el dinero puede trabajar y qué diría la red sobre cada uno.\n- Reglas: las reglas de la bóveda, el campo de reglas y el router.\n\nArriba a la derecha puede cambiar el idioma entre español e inglés y conectar su wallet. En celular, las secciones están en el menú."
  },
  {
-  "id": "es-03-3",
+  "id": "es-03-4",
   "lang": "es",
   "guide": "Cómo usar la demo",
   "file": "covenant-03-como-usar-la-demo.pdf",
@@ -336,7 +345,7 @@ export const PASSAGES: Passage[] = [
   "text": "La página de inicio explica Covenant en pocos pasos:\n\n- Veredicto en vivo: una tarjeta que muestra una alberca real de Blend, cuánto tiene prestado y si su techo de salida la dejaría entrar. Puede arrastrar el techo para ver cómo cambia el veredicto; es solo una vista previa y no modifica la bóveda.\n- Cómo funciona: tres pasos: usted escribe las reglas, le da permiso al bot y el contrato rechaza lo que rompa una regla.\n- Las reglas y las dos promesas: en la promesa del retiro puede tocar las puertas del bot para cerrarlas y ver cómo queda frenado mientras el carril de su retiro sigue libre. En la de revocar puede ver cómo el siguiente intento del bot rebota.\n- Recibos: transacciones reales en la red. Cada recibo con hash se abre en StellarExpert. Los movimientos rechazados no tienen hash porque nunca llegan a la red.\n- Costo y preguntas frecuentes."
  },
  {
-  "id": "es-03-4",
+  "id": "es-03-5",
   "lang": "es",
   "guide": "Cómo usar la demo",
   "file": "covenant-03-como-usar-la-demo.pdf",
@@ -345,7 +354,7 @@ export const PASSAGES: Passage[] = [
   "text": "La sección Posición muestra el estado de la bóveda:\n\n- Total: todo el dinero de la bóveda, en XLM.\n- Libre: el dinero que está en la bóveda, sin invertir. Es lo primero que se usa al retirar.\n- Trabajando: el dinero que está en algún venue generando rendimiento.\n- Dónde está: la lista de venues con dinero y la parte que sigue libre.\n- Detalles: la dirección del contrato, la dueña, el activo y el router, con la fecha hasta la que tiene permiso.\n- Actividad: el historial de lo que usted ha revisado o firmado desde esa página.\n\nTambién verá las dos promesas: \"El retiro siempre funciona\" y \"Revocar es instantáneo\"."
  },
  {
-  "id": "es-03-5",
+  "id": "es-03-6",
   "lang": "es",
   "guide": "Cómo usar la demo",
   "file": "covenant-03-como-usar-la-demo.pdf",
@@ -354,7 +363,7 @@ export const PASSAGES: Passage[] = [
   "text": "Ambas acciones están en la sección Posición y solo las puede firmar la dueña de la bóveda.\n\nDepositar:\n\n1. Haga clic en \"Depositar\".\n2. Escriba el monto en XLM, hasta 7 decimales.\n3. Confirme y firme en su wallet.\n\nEl dinero llega como libre. El bot solo lo moverá dentro de sus reglas.\n\nRetirar:\n\n1. Haga clic en \"Retirar\".\n2. Escriba el monto o use los botones rápidos: 25%, 50%, \"Solo libre\" o \"Todo\".\n3. Confirme y firme en su wallet.\n\nEl retiro toma primero lo que está libre y, si falta, lo saca de los venues. Ninguna regla puede bloquear un retiro.\n\nAl terminar, la ventana muestra cada etapa: revisado contra sus reglas, firmado en su wallet y asentado en el ledger, normalmente en unos 5 segundos. El enlace de la transacción abre StellarExpert."
  },
  {
-  "id": "es-03-6",
+  "id": "es-03-7",
   "lang": "es",
   "guide": "Cómo usar la demo",
   "file": "covenant-03-como-usar-la-demo.pdf",
@@ -363,7 +372,7 @@ export const PASSAGES: Passage[] = [
   "text": "La sección Venues lista todos los lugares donde la bóveda podría poner dinero, con su rendimiento, cuánto tienen prestado y cuánto tiene la bóveda en cada uno. Las etiquetas indican si es una alberca real de Blend o un venue de prueba.\n\nProbar un movimiento: escriba un monto en \"Probar con\" y haga clic en \"Preguntar\". La página le pregunta a la red, venue por venue, si el bot podría meter ese monto. Nada se firma ni se envía: es una consulta.\n\nCada venue queda como \"Abierto\" o \"Rechazado\". Al abrir uno, verá las razones regla por regla: si está en su lista, si está prestado debajo de su techo, cuánto espacio queda bajo el tope, si hay que esperar y si el permiso del router sigue vigente.\n\nPuede filtrar por \"Todos\", \"Abiertos\" o \"Rechazados\", buscar por nombre y ordenar por rendimiento, porcentaje prestado, dinero en la bóveda o nombre."
  },
  {
-  "id": "es-03-7",
+  "id": "es-03-8",
   "lang": "es",
   "guide": "Cómo usar la demo",
   "file": "covenant-03-como-usar-la-demo.pdf",
@@ -372,7 +381,7 @@ export const PASSAGES: Passage[] = [
   "text": "La sección Reglas muestra los límites de la bóveda y permite cambiarlos.\n\nCampo de reglas. Es un gráfico donde cada punto es un venue: hacia la derecha, más prestado; hacia arriba, más rendimiento. La línea vertical es su techo de salida.\n\n- Arrastre la línea para mover el techo. Los venues que quedan a la derecha, en la zona rayada, quedan cerrados porque no podría salir de ellos.\n- Toque un punto para agregar o quitar ese venue de su lista permitida.\n- La lista \"Venues permitidos\" se actualiza al instante y marca con \"entra al firmar\" o \"sale al firmar\" los cambios pendientes.\n- \"Deshacer\" regresa todo a lo que está firmado.\n- Nada cambia hasta que haga clic en \"Revisar y firmar\" y apruebe en su wallet.\n\nUn venue que todavía tiene dinero no se puede quitar de la lista. Primero hay que sacar ese dinero."
  },
  {
-  "id": "es-03-8",
+  "id": "es-03-9",
   "lang": "es",
   "guide": "Cómo usar la demo",
   "file": "covenant-03-como-usar-la-demo.pdf",
@@ -381,7 +390,7 @@ export const PASSAGES: Passage[] = [
   "text": "Además del campo de reglas, puede cambiar los valores directamente:\n\nEditar límites:\n\n- Tope por venue (%): la parte máxima del total que puede estar en un solo venue.\n- Techo de salida (%): rechaza venues que tengan prestado más de este porcentaje.\n- Ganancia mínima (puntos base): cuánto debe ganar un cambio de venue para permitirse. 150 equivale a 1.5 puntos porcentuales.\n- Ledgers entre movimientos: la espera mínima entre un movimiento y otro. 12 ledgers son cerca de un minuto.\n\nEditar venues: marque o desmarque los venues permitidos.\n\nAntes de firmar, la página le muestra un resumen de los cambios e indica si la regla queda \"más estricta\", y el bot puede hacer menos, o \"más floja\", y el bot puede hacer más. Cuando un cambio afloja las reglas, el botón dice \"Aflojar y firmar\" para que la decisión sea consciente. Los cambios aplican desde el siguiente movimiento del bot."
  },
  {
-  "id": "es-03-9",
+  "id": "es-03-10",
   "lang": "es",
   "guide": "Cómo usar la demo",
   "file": "covenant-03-como-usar-la-demo.pdf",
@@ -390,7 +399,7 @@ export const PASSAGES: Passage[] = [
   "text": "El router es la dirección que tiene permiso de mover fondos entre sus venues permitidos. En la sección Reglas verá quién es y hasta cuándo tiene permiso.\n\nDelegar o cambiar el router:\n\n1. Haga clic en \"Delegar un router\" o \"Cambiar router\".\n2. Escriba la dirección del router. Empieza con G o C y tiene 56 caracteres.\n3. Elija el plazo: 1 hora, 1 día o 1 semana.\n4. Firme en su wallet.\n\nRevocar:\n\n1. Haga clic en \"Revocar\".\n2. Confirme en la ventana.\n3. Firme en su wallet.\n\nEl router pierde el acceso en su siguiente intento. Su dinero se queda donde está y puede delegar otra vez cuando quiera.\n\nEl router nunca puede retirar dinero, cambiar una regla ni llegar a un venue que usted no aprobó."
  },
  {
-  "id": "es-03-10",
+  "id": "es-03-11",
   "lang": "es",
   "guide": "Cómo usar la demo",
   "file": "covenant-03-como-usar-la-demo.pdf",
@@ -399,7 +408,7 @@ export const PASSAGES: Passage[] = [
   "text": "Cuando una acción no cumple una regla, la página lo dice en palabras simples y no se firma nada. Los mensajes más comunes:\n\n- \"No está en tu lista.\" El venue no está entre los permitidos.\n- \"Ese venue está prestado arriba de tu techo de salida.\" Tiene prestado más de lo que su regla permite.\n- \"Eso pondría más de tu tope en un solo venue.\" Se rebasaría el tope por venue.\n- \"El movimiento no gana lo suficiente para valer la pena.\" La diferencia de rendimiento es menor que la ganancia mínima.\n- \"Hubo un movimiento hace muy poco.\" Todavía corre la espera entre movimientos.\n- \"El plazo del router terminó\" o \"No hay router asignado.\" No hay un permiso vigente.\n- \"Más de lo que hay libre.\" El monto supera el dinero disponible.\n- \"Ese venue todavía tiene dinero.\" No se puede quitar de la lista hasta sacar ese dinero.\n- \"Esos límites no encajan entre sí, o hay un venue repetido.\" Algún valor está fuera de rango.\n- \"Solo el dueño puede hacer esto\" o \"Solo el router puede mover fondos.\" La acción la debe firmar otra dirección."
  },
  {
-  "id": "es-03-11",
+  "id": "es-03-12",
   "lang": "es",
   "guide": "Cómo usar la demo",
   "file": "covenant-03-como-usar-la-demo.pdf",
@@ -414,10 +423,19 @@ export const PASSAGES: Passage[] = [
   "file": "covenant-03-using-the-demo.pdf",
   "section": "How the public demo works",
   "keywords": "demo, public demo, example vault, read only, who can sign, what can I do, how does the demo work",
-  "text": "The Covenant site opens an example vault that really exists on Stellar's test network. Everything you see is read live from the network: the balance, where the money is working, the rules and the router's permission.\n\nAnyone can, without a wallet:\n\n- See the balance and how the money is spread.\n- Ask the network what would happen if the bot tried to put money into each venue.\n- Review the rules and the state of the router.\n- Open the receipts and the transactions on StellarExpert.\n\nActions that need a signature (depositing, withdrawing, changing rules, delegating or revoking) can only be done by the owner of that vault. If you connect your wallet and try one of them, the page will explain that the action must be authorised by another address. That is not a fault: it is exactly what the contract protects."
+  "text": "The Covenant site opens an example vault that really exists on Stellar's test network. Everything you see is read live from the network: the balance, where the money is working, the rules and the router's permission.\n\nAnyone can, without a wallet:\n\n- See the balance and how the money is spread.\n- Ask the network what would happen if the bot tried to put money into each venue.\n- Review the rules and the state of the router.\n- Open the receipts and the transactions on StellarExpert.\n\nActions that need a signature (depositing, withdrawing, changing rules, delegating or revoking) can only be done by the owner of that vault. If you connect your wallet and try one of them, the page will explain that the action must be authorised by another address. That is not a fault: it is exactly what the contract protects.\n\nTo take all of those actions yourself, use \"Try it without a wallet\" (next section)."
  },
  {
   "id": "en-03-2",
+  "lang": "en",
+  "guide": "Using the demo",
+  "file": "covenant-03-using-the-demo.pdf",
+  "section": "Trying it without a wallet",
+  "keywords": "try without wallet, test wallet, sandbox, own vault, no wallet, try it, demo actions, simulation, probar sin wallet",
+  "text": "The \"Try it without a wallet\" button lets you use Covenant end to end without installing anything. It is on the overview page, below the main buttons, and in the \"Connect wallet\" window.\n\nWhen you use it, the page:\n\n1. Creates a test key in your browser.\n2. Gets 10,000 test XLM from Friendbot.\n3. Deploys a vault of your own, with the same contract and the same example rules.\n4. Opens your vault, already connected.\n\nFrom there you can deposit, withdraw, change rules, delegate a router and revoke it. Every action is a real transaction on the test network, which you can open on StellarExpert. A bar at the top reminds you that you are using a test wallet and links to your vault.\n\nThe key lives only in that tab and has no real value: close the tab and it is gone. To go back to the example vault, use \"Leave\" in the top bar.\n\nIf Friendbot does not answer, the page says so and offers to try again or to use the simulation. In the simulation everything works the same way, but nothing is sent to the network."
+ },
+ {
+  "id": "en-03-3",
   "lang": "en",
   "guide": "Using the demo",
   "file": "covenant-03-using-the-demo.pdf",
@@ -426,7 +444,7 @@ export const PASSAGES: Passage[] = [
   "text": "The site has four sections, in the top menu:\n\n- Overview: an introduction to Covenant, the rules explained, and the receipts.\n- Position: the vault's balance and where the money is.\n- Venues: the places where the money can work, and what the network would say about each one.\n- Covenant: the vault's rules, the rule field and the router.\n\nAt the top right you can switch the language between English and Spanish and connect your wallet. On a phone, the sections are in the menu."
  },
  {
-  "id": "en-03-3",
+  "id": "en-03-4",
   "lang": "en",
   "guide": "Using the demo",
   "file": "covenant-03-using-the-demo.pdf",
@@ -435,7 +453,7 @@ export const PASSAGES: Passage[] = [
   "text": "The overview page explains Covenant in a few steps:\n\n- Live verdict: a card showing a real Blend pool, how much it has lent out and whether your exit ceiling would let the bot in. You can drag the ceiling to see the verdict change; it is only a preview and does not change the vault.\n- How it works: three steps: you write the rules, you give the bot permission, and the contract refuses anything that breaks a rule.\n- The rules and the two promises: in the withdrawal promise you can tap the bot's gates to close them and watch it being stopped while your withdrawal lane stays clear. In the revoke promise you can watch the bot's next attempt bounce.\n- Receipts: real transactions on the network. Each receipt with a hash opens on StellarExpert. Refused moves have no hash because they never reach the network.\n- Cost and common questions."
  },
  {
-  "id": "en-03-4",
+  "id": "en-03-5",
   "lang": "en",
   "guide": "Using the demo",
   "file": "covenant-03-using-the-demo.pdf",
@@ -444,7 +462,7 @@ export const PASSAGES: Passage[] = [
   "text": "The Position section shows the state of the vault:\n\n- Total: all the money in the vault, in XLM.\n- Free: money sitting in the vault, not invested. It is the first to be used when you withdraw.\n- Working: money placed in a venue, earning a yield.\n- Where it is: the venues holding money, and the share that is still free.\n- Details: the contract address, the owner, the asset and the router, with the date until which it has permission.\n- Activity: a history of what you have checked or signed from that page.\n\nYou will also see the two promises: \"Withdrawal always works\" and \"Revoke is instant\"."
  },
  {
-  "id": "en-03-5",
+  "id": "en-03-6",
   "lang": "en",
   "guide": "Using the demo",
   "file": "covenant-03-using-the-demo.pdf",
@@ -453,7 +471,7 @@ export const PASSAGES: Passage[] = [
   "text": "Both actions are in the Position section, and only the owner of the vault can sign them.\n\nTo deposit:\n\n1. Click \"Deposit\".\n2. Enter the amount in XLM, with up to 7 decimals.\n3. Confirm and sign in your wallet.\n\nThe money arrives as free. The bot will only move it within your rules.\n\nTo withdraw:\n\n1. Click \"Withdraw\".\n2. Enter the amount or use the quick buttons: 25%, 50%, \"Free only\" or \"All\".\n3. Confirm and sign in your wallet.\n\nA withdrawal first uses what is free and, if more is needed, takes it out of the venues. No rule can block a withdrawal.\n\nWhen it finishes, the window shows each stage: checked against your rules, signed in your wallet, and settled on the ledger, usually within about 5 seconds. The transaction link opens StellarExpert."
  },
  {
-  "id": "en-03-6",
+  "id": "en-03-7",
   "lang": "en",
   "guide": "Using the demo",
   "file": "covenant-03-using-the-demo.pdf",
@@ -462,7 +480,7 @@ export const PASSAGES: Passage[] = [
   "text": "The Venues section lists every place the vault could put money, with its yield, how much it has lent out and how much the vault holds in it. Labels show whether it is a real Blend pool (\"Live pool\") or a test venue (\"Test\").\n\nTesting a move: enter an amount in \"Test with\" and click \"Ask\". The page asks the network, venue by venue, whether the bot could put that amount in. Nothing is signed or sent: it is only a question.\n\nEach venue comes back as \"Open\" or \"Refused\". Open one to see the reasons rule by rule: whether it is on your list, whether it is lent out below your ceiling, how much room is left under the cap, whether there is a wait, and whether the router's permission is still valid.\n\nYou can filter by \"All\", \"Open\" or \"Refused\", search by name, and sort by yield, share lent out, money in the vault or name."
  },
  {
-  "id": "en-03-7",
+  "id": "en-03-8",
   "lang": "en",
   "guide": "Using the demo",
   "file": "covenant-03-using-the-demo.pdf",
@@ -471,7 +489,7 @@ export const PASSAGES: Passage[] = [
   "text": "The Covenant section shows the vault's limits and lets you change them.\n\nRule field. A chart where each dot is a venue: further right means more lent out; higher up means more yield. The vertical line is your exit ceiling.\n\n- Drag the line to move the ceiling. Venues left to its right, in the striped zone, are closed because you could not get out of them.\n- Tap a dot to add that venue to your allowlist or remove it.\n- The \"Allowed venues\" list updates at once and marks pending changes with \"joins when you sign\" or \"leaves when you sign\".\n- \"Undo\" brings everything back to what is signed.\n- Nothing changes until you click \"Review and sign\" and approve it in your wallet.\n\nA venue that still holds money cannot be removed from the list. That money has to be moved out first."
  },
  {
-  "id": "en-03-8",
+  "id": "en-03-9",
   "lang": "en",
   "guide": "Using the demo",
   "file": "covenant-03-using-the-demo.pdf",
@@ -480,7 +498,7 @@ export const PASSAGES: Passage[] = [
   "text": "Besides the rule field, you can change the values directly:\n\nEdit limits:\n\n- Cap per venue (%): the largest share of the total that can sit in a single venue.\n- Exit ceiling (%): refuses venues that have lent out more than this percentage.\n- Minimum gain (bps): how much a change of venue must gain to be allowed. 150 equals 1.5 percentage points.\n- Ledgers between moves: the minimum wait between one move and the next. 12 ledgers are about one minute.\n\nEdit venues: tick or untick the allowed venues.\n\nBefore you sign, the page shows a summary of the changes and says whether each rule becomes stricter, so the bot can do less, or looser, so the bot can do more. When a change loosens the rules, the button reads \"Loosen and sign\" so that the decision is a conscious one. Changes apply from the bot's next move."
  },
  {
-  "id": "en-03-9",
+  "id": "en-03-10",
   "lang": "en",
   "guide": "Using the demo",
   "file": "covenant-03-using-the-demo.pdf",
@@ -489,7 +507,7 @@ export const PASSAGES: Passage[] = [
   "text": "The router is the address allowed to move funds between your allowed venues. The Covenant section shows who it is and until when it has permission.\n\nTo delegate or change the router:\n\n1. Click \"Delegate a router\" or \"Change router\".\n2. Enter the router's address. It starts with G or C and is 56 characters long.\n3. Choose the term: 1 hour, 1 day or 1 week.\n4. Sign in your wallet.\n\nTo revoke:\n\n1. Click \"Revoke\".\n2. Confirm in the window.\n3. Sign in your wallet.\n\nThe router loses access on its next attempt. Your money stays where it is, and you can delegate again whenever you like.\n\nThe router can never withdraw money, change a rule or reach a venue you did not approve."
  },
  {
-  "id": "en-03-10",
+  "id": "en-03-11",
   "lang": "en",
   "guide": "Using the demo",
   "file": "covenant-03-using-the-demo.pdf",
@@ -498,7 +516,7 @@ export const PASSAGES: Passage[] = [
   "text": "When an action breaks a rule, the page says so in plain words and nothing is signed. The most common messages:\n\n- \"Not on your list.\" The venue is not among the allowed ones.\n- \"That venue is lent out past your exit ceiling.\" It has lent out more than your rule allows.\n- \"That would put more than your cap into one venue.\" The cap per venue would be exceeded.\n- \"The move does not earn enough to be worth making.\" The difference in yield is below the minimum gain.\n- \"A move was made too recently.\" The gap between moves is still running.\n- \"The router's term has ended\" or \"No router is set.\" There is no valid permission.\n- \"More than the vault holds free.\" The amount is more than the money available.\n- \"That venue still holds money.\" It cannot leave the list until that money is moved out.\n- \"Those limits don't fit together, or a venue is listed twice.\" A value is out of range.\n- \"Only the owner can do this\" or \"Only the router can move funds.\" The action must be signed by another address."
  },
  {
-  "id": "en-03-11",
+  "id": "en-03-12",
   "lang": "en",
   "guide": "Using the demo",
   "file": "covenant-03-using-the-demo.pdf",
@@ -558,7 +576,7 @@ export const PASSAGES: Passage[] = [
   "file": "covenant-04-common-questions.pdf",
   "section": "Do I need a wallet to use the site?",
   "keywords": "do I need a wallet, without wallet, browse without wallet, view only",
-  "text": "Not to look around. You can see the vault, check the venues and review the receipts without connecting anything. A wallet is only needed to sign actions, and those actions can only be taken by the owner of the vault. The guide \"Creating and preparing your wallet\" explains the process step by step."
+  "text": "Not to look around. You can see the vault, check the venues and review the receipts without connecting anything. To take actions without installing anything, use \"Try it without a wallet\", which makes you a test wallet and a vault of your own. If you would rather use a wallet of your own, the guide \"Creating and preparing your wallet\" explains the process step by step."
  },
  {
   "id": "en-04-7",
@@ -567,7 +585,7 @@ export const PASSAGES: Passage[] = [
   "file": "covenant-04-common-questions.pdf",
   "section": "Why can't I sign in the example vault?",
   "keywords": "cannot sign, example vault, not authorised, must be authorised by, other address, demo vault owner",
-  "text": "Because the example vault belongs to the project's account, and the contract only lets its owner deposit, withdraw or change rules. If another wallet tries, the page explains that the action must be authorised by another address. That is the contract's protection at work: nobody but the owner can move or change their vault."
+  "text": "Because the example vault belongs to the project's account, and the contract only lets its owner deposit, withdraw or change rules. If another wallet tries, the page explains that the action must be authorised by another address. That is the contract's protection at work: nobody but the owner can move or change their vault.\n\nTo try those actions, use \"Try it without a wallet\": the page makes you a test wallet and a vault of your own on the test network, with nothing to install."
  },
  {
   "id": "en-04-8",
@@ -693,7 +711,7 @@ export const PASSAGES: Passage[] = [
   "file": "covenant-04-preguntas-frecuentes.pdf",
   "section": "¿Necesito una wallet para usar la página?",
   "keywords": "do I need a wallet, without wallet, browse without wallet, view only",
-  "text": "No para mirar. Puede ver la bóveda, consultar los venues y revisar los recibos sin conectar nada. La wallet solo hace falta para firmar acciones, y esas acciones solo las puede hacer la dueña de la bóveda. La guía \"Crear y preparar su wallet\" explica el proceso paso a paso."
+  "text": "No para mirar. Puede ver la bóveda, consultar los venues y revisar los recibos sin conectar nada. Para hacer acciones sin instalar nada, use \"Probar sin wallet\", que le crea una wallet de prueba y su propia bóveda. Si prefiere usar una wallet propia, la guía \"Crear y preparar su wallet\" explica el proceso paso a paso."
  },
  {
   "id": "es-04-7",
@@ -702,7 +720,7 @@ export const PASSAGES: Passage[] = [
   "file": "covenant-04-preguntas-frecuentes.pdf",
   "section": "¿Por qué no puedo firmar en la bóveda de ejemplo?",
   "keywords": "cannot sign, example vault, not authorised, must be authorised by, other address, demo vault owner",
-  "text": "Porque la bóveda de ejemplo pertenece a la cuenta del proyecto, y el contrato solo permite que su dueña deposite, retire o cambie reglas. Si otra wallet lo intenta, la página explica que la acción debe autorizarla otra dirección. Es la protección del contrato funcionando: nadie más que la dueña puede mover o cambiar su bóveda."
+  "text": "Porque la bóveda de ejemplo pertenece a la cuenta del proyecto, y el contrato solo permite que su dueña deposite, retire o cambie reglas. Si otra wallet lo intenta, la página explica que la acción debe autorizarla otra dirección. Es la protección del contrato funcionando: nadie más que la dueña puede mover o cambiar su bóveda.\n\nPara probar esas acciones, use \"Probar sin wallet\": la página le crea una wallet de prueba y una bóveda propia en la red de pruebas, sin instalar nada."
  },
  {
   "id": "es-04-8",
