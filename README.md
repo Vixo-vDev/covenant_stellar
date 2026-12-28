@@ -17,15 +17,37 @@ promise. A revert.
 Built for [Stellar Hacks: Full Orbit](https://dorahacks.io/hackathon/stellar-hacks-full-orbit),
 Dec 14–29 2026. Stellar testnet, unaudited, no real money.
 
+## Try it
+
+The interface is a web app in `web/`. It opens on a live testnet vault, reads the chain
+without a wallet, and signs with Freighter or any wallet the Stellar Wallets Kit supports.
+
+```bash
+cd web && npm install
+npm run dev                  # against testnet: the vault below, real reads, real signing
+VITE_MOCK=1 npm run dev      # a simulated vault in the browser: no wallet, no network
+```
+
+Four pages: an overview with the receipts, your position, the venues the rules allow, and
+the covenant itself, where each rule is a control you drag and then sign. Every refusal
+the contract can return is explained in English and Spanish.
+
 ## Live on testnet
+
+The web opens on
+[`CCELBRGD…4ZJE`](https://stellar.expert/explorer/testnet/contract/CCELBRGDOFWULXSGGURG6VIUVE3OTVHUJYUVMPVWOCFNUAFBUMFF4ZJE):
+500 XLM, six venues on its list (four live Blend reserves and two test venues), and a
+router delegated for a month. The keeper has already moved some of it.
+
+The vault the attacks and the demo run against:
 
 | | |
 |---|---|
-| Vault | [`CDYRQE2LORK3KJMXDHD6WDTMUMRLDVPJ2QV6P36WRMII4LNIGK5747UM`](https://stellar.expert/explorer/testnet/contract/CDYRQE2LORK3KJMXDHD6WDTMUMRLDVPJ2QV6P36WRMII4LNIGK5747UM) |
-| Venue, 500 bps | `CCU4B7ZLIB3HVECR465SSY6Z7Q5GJ5KLUOZRQWWXYZD43VB6QRQD64IC` |
-| Venue, 900 bps | `CAFNX4VBZ6QIAJ7US3NVFP475TEEOEZ7AJG2DAFF7FMRKBNVWEWG7EYU` |
-| Venue, 4000 bps at 95% utilisation | `CB74B74NQZASG3B6BNBRJ6UXKCTBSW5ZVORRTABLOQGAZKBL26WEXWFW` |
-| Venue, 5000 bps, off the allowlist | `CDXCH47RH27MJMV5GO3W7K7Z5QJQ7DJCJ56WJXIW7OHQTT6SVEWG2KRV` |
+| Vault | [`CAKET6D4PQWXUMTIIBDI67VI4PFJAUM55OCQBBGO4TPLEX4RNM6BMOHG`](https://stellar.expert/explorer/testnet/contract/CAKET6D4PQWXUMTIIBDI67VI4PFJAUM55OCQBBGO4TPLEX4RNM6BMOHG) |
+| Venue, 500 bps | `CCBGDMNA2G3GPC2EDFHRXJM2B7W5JJVEVXUHPQIHPKFEM3T4F7DJMPKU` |
+| Venue, 900 bps | `CA5M7XHVPRBKF57UCYAMLUZG5AIHLO4RFZFD7UPEYWOSUTPPNJO7VEPW` |
+| Venue, 4000 bps at 95% utilisation | `CBRYIEROA6BRPFGFDP42VILVKVDANTDAO25WAYUW6FVSC5QJJTOWAQQZ` |
+| Venue, 5000 bps, off the allowlist | `CCLASQA2JVAKONU6BHR62PTQFMXIM3XBG636QOKMVAQ3K44NFOH4MX4R` |
 
 The vault's covenant: a three-venue allowlist, a 40% cap, a 90% exit ceiling, 150 bps of
 minimum gain, and 12 ledgers between moves.
@@ -33,19 +55,19 @@ minimum gain, and 12 ledgers between moves.
 ### Against the real Blend pool
 
 The venues above are instruments with a dial on them. This one is not: the adapter
-[`CDA75EEW…2FB2`](https://stellar.expert/explorer/testnet/contract/CDA75EEWKZP7DDXP7A7BYO7OYXRQTMCXGT2BUWZPEOTFE7NNOUOV2FB2)
+[`CDQLAS4R…DSW6`](https://stellar.expert/explorer/testnet/contract/CDQLAS4R3QKRJ7VUTJJXLE54RXR6ALBB5N2SNPAKMT3NEACKDIZJDSW6)
 points at Blend's live `TestnetV2` pool, and every number below is one it read from that
 pool on-chain.
 
-Blend's four reserves, read at ledger 6,463,232 — all of them above 92% utilisation, and
-two of them **past the pool's own 95% ceiling**:
+Blend's four reserves, as the adapters read them on-chain at ledger 6,481,600 — all of
+them above 92% utilisation, and two of them **past the pool's own 95% ceiling**:
 
 | Reserve | Utilisation | Supply APY |
 |---|---|---|
-| XLM | 92.42% | 182.20% |
-| USDC | 94.77% | 30.30% |
-| wETH | **99.16%** | 1427.44% |
-| wBTC | **98.41%** | 1129.42% |
+| XLM | 92.44% | 182.33% |
+| USDC | 92.05% | 27.38% |
+| wETH | **99.29%** | 1465.29% |
+| wBTC | **98.52%** | 1158.84% |
 
 A reserve paying 1427% that you cannot exit is the exact thing the covenant's exit rule
 is for, and it is live right now.
@@ -54,37 +76,44 @@ So: one vault, pointed at real Blend, and the only thing that changes is the own
 
 | Step | Result |
 |---|---|
-| Router tries to supply 200 XLM, exit ceiling at 90% | **refused** — `Error(Contract, #8) VenueTooUtilised`, because the pool is at 92.42% |
-| Owner raises their own ceiling to 95% | [`636f30b0…7fdd`](https://stellar.expert/explorer/testnet/tx/636f30b074bcda19e19c9496e013096a15c5589038b6820eab5c4e179be77fdd) |
-| The identical call, run again | [`cfe078ee…1ac4`](https://stellar.expert/explorer/testnet/tx/cfe078ee17008e981b1909f561ddcad55271c2c104e385677337cb4934b91ac4) — 200 XLM into Blend, 561,233,614 bTokens |
-| Owner withdraws everything, unwinding Blend to do it | [`016e9f71…fd31`](https://stellar.expert/explorer/testnet/tx/016e9f71d7a7945e6680e85431bf5554c6bd21fe7e2f36237e32b3c8b84dfd31) |
+| Router tries to supply 200 XLM, exit ceiling at 90% | **refused** — `Error(Contract, #8) VenueTooUtilised`, because the pool is at 92.44% |
+| Owner raises their own ceiling to 95% | [`f1e45600…4a1c`](https://stellar.expert/explorer/testnet/tx/f1e45600326d47b099c3f0c4542dd7ee038a56e7c1d815a88d3032b095a84a1c) |
+| The identical call, run again | [`5d561eb9…0596`](https://stellar.expert/explorer/testnet/tx/5d561eb9464bf55bc59fd5d61d87270da0b6dce85891bf8316548fde8ea60596) — 200 XLM into Blend, 558,356,068 bTokens |
+| Owner withdraws everything, unwinding Blend to do it | [`26e8b91f…b2e2`](https://stellar.expert/explorer/testnet/tx/26e8b91fa409f028068998494c227ec7f06f00c81589d88adeb3d80db5deb2e2) |
 
 Nothing about the pool changed between the refusal and the deposit. The owner moved the
 line, and the contract followed the line.
 
 Two details worth noticing, because they show this is a real pool and not a stub. The
-adapter reported the position back as 2,000,001,155 stroops against the 2,000,000,000
-supplied: interest, accrued in the minutes in between. And after a withdrawal of exactly
-500 XLM, 1,731 stroops remained — yield earned between the contract reading the balance
-and spending it. The owner asked for a number and got that number; the remainder is still
-theirs and still withdrawable.
+owner asked for the vault's whole balance, 5,000,020,234 stroops, and 576 stroops remained
+afterwards: interest Blend paid between the balance being read and the withdrawal landing.
+The remainder is still theirs and still withdrawable.
 
-The adapter's own reads, straight from the chain: `apy_bps` returned 18220 and `util_bps`
-returned 9242 — the same figures `keeper/src/rate.ts` computes off-chain, from two
+And the same drift is why the interface and the keeper widen the resource budget that
+simulation measures before they sign (`keeper/src/pad.ts`). Our first full withdrawal from
+Blend failed on the ledger because the pool wrote 1,612 bytes where simulation had
+measured 1,584 a few seconds earlier. A failed transaction moves nothing, but it still
+costs its fee, so the budget now carries room for a pool that keeps moving.
+
+The adapter's own reads, straight from the chain: `apy_bps` returned 18233 and `util_bps`
+returned 9244 — the same figures `keeper/src/rate.ts` computes off-chain, from two
 implementations that never see each other's work.
 
+Each depositor's share of the adapter is its own: the adapter counts the bTokens each
+vault's deposits minted and pays out only against them, and only to that vault, signing.
+
 Vault used above:
-[`CB7GZE2X…ZBJ3`](https://stellar.expert/explorer/testnet/contract/CB7GZE2XTA6BG6RQHRTX4O7V43RI32G2ECWCHIINRZFCU6Y4HBBTZBJ3) ·
+[`CAXQGTRH…5WYN`](https://stellar.expert/explorer/testnet/contract/CAXQGTRHO3MF6ZKZAQFKNRANNY3ZDIE6A3GSNWCBVSXEB6CXY3EL5WYN) ·
 Blend pool: `CCEBVDYM32YNYCVNRXQKDFFPISJJCV557CDZEIRBEE4NCV4KHPQ44HGF`
 
 A full run, every step a real transaction:
 
 | Step | Transaction |
 |---|---|
-| Router invests 400 XLM — exactly the 40% allowed | [`9b88da9d…ff99`](https://stellar.expert/explorer/testnet/tx/9b88da9da0e891bd753e93057ca0edf1fd7aab63b6eba4e640d4fa5b1d37ff99) |
-| Router moves it to the venue paying 400 bps more | [`5cb0d24e…7dad`](https://stellar.expert/explorer/testnet/tx/5cb0d24eed2683749e3941d134e0b59353eb36531db879e4ad32eed1abc57dad) |
-| Owner revokes the router | [`4aa30089…ea67`](https://stellar.expert/explorer/testnet/tx/4aa3008914d317683f999f08cb023e41ca2752316cc64ec4c93512fbc4c6ea67) |
-| Owner withdraws all 1,000 XLM, unwinding the venue to do it | [`173e4969…8c71`](https://stellar.expert/explorer/testnet/tx/173e49695bf3ab8ea3ec16d369d551272721a8212a236c14a9ba6b9108a58c71) |
+| Router invests 400 XLM — exactly the 40% allowed | [`6cfaad5b…1ebb`](https://stellar.expert/explorer/testnet/tx/6cfaad5b6aeee66cb0237e0a3a379c9a1896a3735ade35214bd89315a4d41ebb) |
+| Router moves it to the venue paying 400 bps more | [`dd25f9c9…5174`](https://stellar.expert/explorer/testnet/tx/dd25f9c9ebf4ffb71916fbc4d674837e9114c39118033a50174047593b8f5174) |
+| Owner revokes the router | [`3ec81d01…ec1d`](https://stellar.expert/explorer/testnet/tx/3ec81d0151e5fdae21477bd3b89ece35aa827f4a0019a140d3fb2ca03f60ec1d) |
+| Owner withdraws all 1,000 XLM, unwinding the venue to do it | [`a871df7a…7022`](https://stellar.expert/explorer/testnet/tx/a871df7adc44f98f3cbdecb0502f14a76db6b596e278fe0f32c8367195c57022) |
 
 Straight after the revocation, the router tried to invest anyway and got
 `Error(Contract, #3) NoDelegation`.
@@ -97,6 +126,7 @@ stellar contract build
 source deploy.env
 ./scripts/attack.sh             # every attack, against your own deployment
 ./scripts/demo.sh               # the legitimate flow, with hashes
+./scripts/demo-blend.sh         # the same vault against live Blend
 ```
 
 ---
@@ -169,13 +199,13 @@ A vault holding 100 USDC, with the default covenant
 
 ## The proof
 
-Ten attacks, fired at the deployed contract on testnet. Not simulated locally — these are
-calls to `CDYRQE2L…47UM`, and this is what the chain said:
+Thirteen attacks, fired at the deployed contract on testnet. Not simulated locally — these
+are calls to `CAKET6D4…MOHG`, and this is what the chain said:
 
 ```
 $ ./scripts/attack.sh
 
-  ✓ one stroop over the 40% cap                  #6  ConcentrationExceeded
+  ✓ one stroop over the cap                      #6  ConcentrationExceeded
   ✓ a venue the owner never approved             #5  VenueNotAllowed
   ✓ a venue at 95% it could not exit             #8  VenueTooUtilised
   ✓ a zero amount                                #10 AmountNotPositive
@@ -183,10 +213,13 @@ $ ./scripts/attack.sh
   ✓ more than the vault holds                    #11 InsufficientIdle
   ✓ divesting more than the position             #12 InsufficientPosition
   ✓ rebalancing a venue into itself              #13 SameVenue
+  ✓ moving to a venue that pays less             #7  GainTooSmall
+  ✓ dropping a venue that holds money            #15 VenueHasFunds
+  ✓ a stranger posing as the router              refused: needs the router
   ✓ the router withdrawing to itself             refused: needs the owner
   ✓ the router loosening the rules               refused: needs the owner
 
-  10 refused, 0 unexpected
+  13 refused, 0 unexpected
 ```
 
 **You will not find transaction hashes for those.** Soroban simulates before it submits,
@@ -214,14 +247,19 @@ attack_zero_and_negative_amounts
 ```
 
 And two for the promises: the owner withdraws in full while a live router holds a
-permission and the funds sit in a venue, and revocation takes effect at once.
+permission and the funds sit in a venue, and revocation takes effect at once. The rest
+guard the promises' edges: a venue that cannot pay does not block the withdrawal, a venue
+still holding money cannot be dropped from the list, a stranger cannot pull a vault's
+position out of the Blend adapter, and 800 random router moves never lose or leak a stroop.
 
 ```bash
-cargo test            # both contracts
-cd keeper && npm test # the router bot
+cargo test                       # the three contracts
+cd keeper && npm test            # the router bot
+cd web && npx vitest run src/test # the interface's copy and preview
 ```
 
-43 tests: 20 on the vault, 8 on the rate arithmetic, 15 on the keeper.
+82 tests: 35 on the vault, 12 on the Blend adapter, 1 on the mock venue, 24 on the keeper,
+10 on the web.
 
 ## Two implementations, one set of numbers
 
@@ -243,19 +281,23 @@ It signs, too. Give it the router's key and a vault and it reads, decides and ac
 ```
 $ KEEPER_SECRET=S… VAULT=C… npm run keep
 
-ledger 6463986 · vault CDYRQE…47UM · 300 XLM
-  idle 200
-  CCU4B7…64IC      5.00% apy   50.00% util  holding 100
-  CAFNX4…7EYU      9.00% apy   50.00% util  holding 0
-  CB74B7…XWFW     40.00% apy   95.00% util  holding 0  (above your exit ceiling)
-  → invest: 1200000000 idle into 900 bps, 1200000000 of room under the cap
-  ✓ https://stellar.expert/explorer/testnet/tx/9cef0652…f8d1
+ledger 6481607 · vault CCELBR…4ZJE · 500 XLM
+  idle 350
+  CDQLAS…DSW6    182.33% apy   92.44% util  holding 0  (above your exit ceiling)
+  CBC2KY…LJMZ   1465.29% apy   99.29% util  holding 0  (above your exit ceiling)
+  CCR2HS…XTEX   1158.84% apy   98.52% util  holding 0  (above your exit ceiling)
+  CACNGD…KNDA     27.38% apy   92.05% util  holding 0  (above your exit ceiling)
+  CCBGDM…MPKU      5.00% apy   50.00% util  holding 0
+  CA5M7X…VEPW      9.00% apy   50.00% util  holding 150
+  → invest: 500000000 idle into 900 bps, 500000000 of room under the cap
+  ✓ https://stellar.expert/explorer/testnet/tx/1b317a3b…ec35
 ```
 
 That transaction is real. The key it holds is the router's, never the owner's: it cannot
 withdraw, cannot change the rules and cannot reach a venue the owner did not approve — and
 not because this program is careful, but because the contract refuses it. `--dry-run`
-decides without sending; `--watch` keeps going.
+decides without sending; `--watch` keeps going. Started with the owner's key, it refuses
+to run at all.
 
 ## Where it actually stands
 
@@ -263,14 +305,15 @@ Honest, because the hackathon scores what it can confirm and nothing else.
 
 **Done.** The vault with its six rules and two guarantees, the Blend adapter, the keeper's
 policy engine and its live read of the pool, three contracts deployed to testnet, a full
-legitimate run with transaction hashes, ten attacks refused by the deployed contract, and
-43 passing tests across Rust and TypeScript.
+legitimate run with transaction hashes, thirteen attacks refused by the deployed contract,
+82 passing tests across Rust and TypeScript, and the web app: the rules as controls,
+signed from a wallet, in English and Spanish.
 
-**Not done.** There is no web app yet. Nothing is audited. The `mock_venue` contracts pay
-no yield and exist only to drive the rules to their edges. Only XLM has been supplied to
-Blend; the other three reserves were read, not used.
+**Not done.** Nothing is audited. The `mock_venue` contracts pay no yield and exist only to
+drive the rules to their edges. Only XLM has been supplied to Blend; the other three
+reserves were read, not used. The interface's end-to-end tests run outside CI for now.
 
-**Next.** A page where the rules are controls instead of code.
+**Next.** Interface tests in CI, and a real-asset vault once the pools have room to exit.
 
 ## Licence
 

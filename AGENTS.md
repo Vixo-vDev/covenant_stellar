@@ -9,14 +9,15 @@ Nothing here needs a key of ours, a secret, or anything beyond a clone.
 cargo test
 ```
 
-43 tests across two contracts, fourteen of them attacks that must fail. No network, no
-toolchain beyond Rust.
+48 tests across three contracts, seventeen of them attacks that must fail. No network, no
+toolchain beyond Rust. The keeper adds 24 (`cd keeper && npm test`) and the web 10
+(`cd web && npx vitest run src/test`).
 
 ```bash
 cd keeper && npm install && npm test && npm run survey
 ```
 
-`npm test` is 15 more. `npm run survey` reads Blend's live pool over public RPC and tells
+`npm test` is the keeper's 24. `npm run survey` reads Blend's live pool over public RPC and tells
 you what Covenant would make of it — read-only, no keys, no signing. It should report
 about 92% utilisation on XLM and decline to enter.
 
@@ -25,21 +26,22 @@ about 92% utilisation on XLM and decline to enter.
 Everything below is live on Stellar testnet.
 
 ```
-Vault, mock venues   CDYRQE2LORK3KJMXDHD6WDTMUMRLDVPJ2QV6P36WRMII4LNIGK5747UM
-Vault, real Blend    CB7GZE2XTA6BG6RQHRTX4O7V43RI32G2ECWCHIINRZFCU6Y4HBBTZBJ3
-Blend adapter        CDA75EEWKZP7DDXP7A7BYO7OYXRQTMCXGT2BUWZPEOTFE7NNOUOV2FB2
+Vault the web opens  CCELBRGDOFWULXSGGURG6VIUVE3OTVHUJYUVMPVWOCFNUAFBUMFF4ZJE
+Vault, mock venues   CAKET6D4PQWXUMTIIBDI67VI4PFJAUM55OCQBBGO4TPLEX4RNM6BMOHG
+Vault, real Blend    CAXQGTRHO3MF6ZKZAQFKNRANNY3ZDIE6A3GSNWCBVSXEB6CXY3EL5WYN
+Blend adapter        CDQLAS4R3QKRJ7VUTJJXLE54RXR6ALBB5N2SNPAKMT3NEACKDIZJDSW6
 Blend TestnetV2 pool CCEBVDYM32YNYCVNRXQKDFFPISJJCV557CDZEIRBEE4NCV4KHPQ44HGF
 ```
 
 Ask the adapter what the real pool is doing right now:
 
 ```bash
-stellar contract invoke --id CDA75EEWKZP7DDXP7A7BYO7OYXRQTMCXGT2BUWZPEOTFE7NNOUOV2FB2 \
+stellar contract invoke --id CDQLAS4R3QKRJ7VUTJJXLE54RXR6ALBB5N2SNPAKMT3NEACKDIZJDSW6 \
   --source-account <any funded testnet account> --network testnet --send=no -- util_bps
 ```
 
 It answers with Blend's XLM utilisation in basis points, read from the pool, on-chain.
-Around 9242 when this was written. `apy_bps` answers the same way.
+Around 9244 when this was written. `apy_bps` answers the same way.
 
 ## Run the whole thing against your own deployment
 
@@ -49,15 +51,24 @@ Needs Rust with the `wasm32v1-none` target, and stellar-cli v30+.
 rustup target add wasm32v1-none
 stellar contract build
 
-./scripts/deploy-testnet.sh     # fresh keys, funded; deploys and delegates
+./scripts/deploy-testnet.sh     # funds the keys, deploys three vaults, delegates (~2 min)
 source deploy.env
 
-./scripts/attack.sh             # ten attacks, all refused
+./scripts/attack.sh             # thirteen attacks, all refused
 ./scripts/demo.sh               # the legitimate flow, a hash per step (~1 min)
+./scripts/demo-blend.sh         # the same against live Blend: refused, then allowed
 ```
 
 `attack.sh` exits non-zero if anything it fires is *not* refused, so it works as a check
 and not only as a demonstration.
+
+## Run the interface
+
+```bash
+cd web && npm install
+npm run dev                 # the live testnet vault; connect a wallet to sign
+VITE_MOCK=1 npm run dev     # a simulated vault in the browser, no wallet needed
+```
 
 ## Run the keeper
 
