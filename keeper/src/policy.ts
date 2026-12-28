@@ -28,6 +28,11 @@ export interface VaultState {
   venues: VenueState[];
   lastMove: number;
   ledger: number;
+  /**
+   * The router's permission as the vault holds it. `null` means revoked.
+   * Left out, the policy assumes the caller already checked it.
+   */
+  delegation?: { router: string; expiresAt: number } | null;
 }
 
 export type Move =
@@ -56,6 +61,13 @@ export function eligible(v: VaultState, rules: Rules): VenueState[] {
 }
 
 export function decide(v: VaultState, rules: Rules): Decision {
+  // Without a live permission every move is refused, so none is proposed.
+  if (v.delegation === null) {
+    return { act: false, reason: "the owner revoked the router" };
+  }
+  if (v.delegation && v.ledger > v.delegation.expiresAt) {
+    return { act: false, reason: `the router's term ended at ledger ${v.delegation.expiresAt}` };
+  }
   if (v.lastMove !== 0 && v.ledger < v.lastMove + rules.minInterval) {
     const wait = v.lastMove + rules.minInterval - v.ledger;
     return { act: false, reason: `cooldown: ${wait} ledgers to go` };

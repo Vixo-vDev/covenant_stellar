@@ -17,6 +17,7 @@ import {
   scValToNative,
   xdr,
 } from "@stellar/stellar-sdk";
+import { padResources } from "./pad.js";
 import type { Move } from "./policy.js";
 
 export const CONTRACT_ERRORS: Record<number, string> = {
@@ -34,6 +35,7 @@ export const CONTRACT_ERRORS: Record<number, string> = {
   12: "InsufficientPosition",
   13: "SameVenue",
   14: "BadRules",
+  15: "VenueHasFunds",
 };
 
 export interface OnChainRules {
@@ -108,11 +110,20 @@ export class VaultClient {
     return scValToNative(sim.result!.retval) as T;
   }
 
+  /** Simulate, widen the measured budget (see pad.ts), and assemble. */
+  async prepare(fn: string, args: xdr.ScVal[]) {
+    const tx = await this.build(fn, args);
+    const sim = await this.server.simulateTransaction(tx);
+    if (rpc.Api.isSimulationError(sim)) throw new Error(sim.error);
+    padResources(sim);
+    return rpc.assembleTransaction(tx, sim).build();
+  }
+
   /** Simulate, sign, submit, and wait for the ledger to settle it. */
   async send(fn: string, args: xdr.ScVal[]): Promise<Outcome> {
     let prepared;
     try {
-      prepared = await this.server.prepareTransaction(await this.build(fn, args));
+      prepared = await this.prepare(fn, args);
     } catch (e) {
       const code = contractError(e instanceof Error ? e.message : e);
       return {
@@ -127,6 +138,10 @@ export class VaultClient {
     const sent = await this.server.sendTransaction(prepared);
     if (sent.status === "ERROR") {
       return { ok: false, message: JSON.stringify(sent.errorResult) };
+    }
+    // The network did not take it; there is nothing on the ledger to wait for.
+    if (sent.status === "TRY_AGAIN_LATER") {
+      return { ok: false, hash: sent.hash, message: "the network is busy; nothing was sent, try again" };
     }
     for (let i = 0; i < 40; i++) {
       const got = await this.server.getTransaction(sent.hash);
@@ -159,6 +174,13 @@ export class VaultClient {
   }
 
   total() { return this.read<bigint>("total"); }
+  owner() { return this.read<string>("owner"); }
+
+  /** The router's permission, or null when the owner revoked it. */
+  async delegation(): Promise<{ router: string; expiresAt: number } | null> {
+    const d = await this.read<{ router: string; expires_at: bigint } | null | undefined>("delegation");
+    return d ? { router: d.router, expiresAt: Number(d.expires_at) } : null;
+  }
   lastMove() { return this.read<bigint>("last_move"); }
 
   position(venue: string) {

@@ -15,6 +15,7 @@
 
 import { Address, Contract, Keypair, Networks, TransactionBuilder, rpc, scValToNative } from "@stellar/stellar-sdk";
 import { decide, type VaultState, type VenueState } from "./policy.js";
+import { keyProblem } from "./guard.js";
 import { VaultClient } from "./vault.js";
 
 const RPC = process.env.RPC_URL ?? "https://soroban-testnet.stellar.org";
@@ -64,10 +65,11 @@ function xlm(stroops: bigint) {
 
 async function pass() {
   const rules = await client.rules();
-  const [total, lastMove, ledger] = await Promise.all([
+  const [total, lastMove, ledger, delegation] = await Promise.all([
     client.total(),
     client.lastMove(),
     client.ledger(),
+    client.delegation(),
   ]);
   const venues = await Promise.all(rules.venues.map((v) => readVenue(v, VAULT!)));
   const invested = venues.reduce((s, v) => s + v.balance, 0n);
@@ -77,6 +79,7 @@ async function pass() {
     venues,
     lastMove: Number(lastMove),
     ledger,
+    delegation,
   };
 
   console.log(`\nledger ${ledger} · vault ${short(VAULT!)} · ${xlm(BigInt(total))} XLM`);
@@ -113,6 +116,14 @@ async function pass() {
 }
 
 console.log(`keeper ${short(keypair.publicKey())} on ${RPC}`);
+{
+  const [owner, delegation, ledger] = await Promise.all([client.owner(), client.delegation(), client.ledger()]);
+  const problem = keyProblem({ me: keypair.publicKey(), owner, delegation, ledger });
+  if (problem) {
+    console.error(`refusing to start: ${problem}`);
+    process.exit(1);
+  }
+}
 if (DRY) console.log("dry run: it will decide, but send nothing");
 
 await pass();
