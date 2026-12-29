@@ -3,7 +3,6 @@
   <img src="docs/img/logo-dark-text.png" alt="Covenant" width="260">
 </picture>
 
-# Covenant
 
 [![CI](https://github.com/Vixo-vDev/covenant_stellar/actions/workflows/ci.yml/badge.svg)](https://github.com/Vixo-vDev/covenant_stellar/actions/workflows/ci.yml)
 
