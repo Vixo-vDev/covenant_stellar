@@ -1,3 +1,8 @@
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/img/logo-light-text.png">
+  <img src="docs/img/logo-dark-text.png" alt="Covenant" width="260">
+</picture>
+
 # Covenant
 
 [![CI](https://github.com/Vixo-vDev/covenant_stellar/actions/workflows/ci.yml/badge.svg)](https://github.com/Vixo-vDev/covenant_stellar/actions/workflows/ci.yml)
@@ -22,7 +27,10 @@ Dec 14–29 2026. Stellar testnet, unaudited, no real money.
 **Live:** https://covenant-stellar-gamma.vercel.app — reads the testnet vault with no
 wallet. [Open it with `?try=1`](https://covenant-stellar-gamma.vercel.app/?try=1) to get a
 throwaway vault of your own and act on it, still without a wallet.
+
 **Demo video (2:22):** https://youtu.be/GPSxqvJ8ssQ
+
+[![The Covenant home page, live on Stellar testnet](docs/img/home.png)](https://covenant-stellar-gamma.vercel.app)
 
 ## Try it
 
