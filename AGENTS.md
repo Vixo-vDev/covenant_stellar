@@ -5,6 +5,12 @@ Nothing here needs a key of ours, a secret, or anything beyond a clone.
 
 ## The fastest thing that proves something
 
+Open https://covenant-stellar-gamma.vercel.app/?try=1. No install, no wallet: it builds a
+vault of your own on testnet and lets you deposit, change the rules, and move funds as the
+bot, each a real transaction linked to StellarExpert.
+
+From a clone:
+
 ```bash
 cargo test
 ```
@@ -33,6 +39,10 @@ Vault, real Blend    CAXQGTRHO3MF6ZKZAQFKNRANNY3ZDIE6A3GSNWCBVSXEB6CXY3EL5WYN
 Blend adapter        CDQLAS4R3QKRJ7VUTJJXLE54RXR6ALBB5N2SNPAKMT3NEACKDIZJDSW6
 Blend TestnetV2 pool CCEBVDYM32YNYCVNRXQKDFFPISJJCV557CDZEIRBEE4NCV4KHPQ44HGF
 ```
+
+On StellarExpert, open them on the testnet network: a search on its default network
+(mainnet) finds nothing. For example
+https://stellar.expert/explorer/testnet/contract/CCELBRGDOFWULXSGGURG6VIUVE3OTVHUJYUVMPVWOCFNUAFBUMFF4ZJE.
 
 Ask the adapter what the real pool is doing right now:
 

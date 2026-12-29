@@ -19,10 +19,15 @@ promise. A revert.
 Built for [Stellar Hacks: Full Orbit](https://dorahacks.io/hackathon/stellar-hacks-full-orbit),
 Dec 14–29 2026. Stellar testnet, unaudited, no real money.
 
+**Live:** https://covenant-stellar-gamma.vercel.app — reads the testnet vault with no
+wallet. [Open it with `?try=1`](https://covenant-stellar-gamma.vercel.app/?try=1) to get a
+throwaway vault of your own and act on it, still without a wallet.
+**Demo video (2:22):** https://youtu.be/GPSxqvJ8ssQ
+
 ## Try it
 
-The interface is a web app in `web/`. It opens on a live testnet vault, reads the chain
-without a wallet, and signs with Freighter or any wallet the Stellar Wallets Kit supports.
+The interface is a web app in `web/`, deployed at the link above. Locally, it opens on a
+live testnet vault, reads the chain without a wallet, and signs with Freighter or any wallet the Stellar Wallets Kit supports.
 
 ```bash
 cd web && npm install
@@ -124,7 +129,7 @@ vault's deposits minted and pays out only against them, and only to that vault, 
 
 Vault used above:
 [`CAXQGTRH…5WYN`](https://stellar.expert/explorer/testnet/contract/CAXQGTRHO3MF6ZKZAQFKNRANNY3ZDIE6A3GSNWCBVSXEB6CXY3EL5WYN) ·
-Blend pool: `CCEBVDYM32YNYCVNRXQKDFFPISJJCV557CDZEIRBEE4NCV4KHPQ44HGF`
+Blend pool: [`CCEBVDYM…44HGF`](https://stellar.expert/explorer/testnet/contract/CCEBVDYM32YNYCVNRXQKDFFPISJJCV557CDZEIRBEE4NCV4KHPQ44HGF)
 
 A full run, every step a real transaction:
 
@@ -339,4 +344,4 @@ asset whose pool has room to exit.
 
 ## Licence
 
-MIT.
+MIT, see [LICENSE](LICENSE).
